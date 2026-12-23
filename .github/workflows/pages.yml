@@ -22,8 +22,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0 # the version comes from the tags
 
       - name: Set up Go
         uses: actions/setup-go@v6
@@ -42,9 +40,6 @@ jobs:
         run: |
           mkdir _site
           cp -R web/index.html web/style.css web/icon.svg web/loba.wasm web/wasm_exec.js web/src web/vendor _site/
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v6
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5
