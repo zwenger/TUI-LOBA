@@ -70,6 +70,16 @@ func ValidateEscalera(cards []Card) error {
 	return validateEscaleraSequence(cards)
 }
 
+// escaleraSuit returns the suit of the first card that is not a joker, or NoSuit.
+func escaleraSuit(cards []Card) Suit {
+	for _, c := range cards {
+		if !c.IsJoker() {
+			return c.Suit
+		}
+	}
+	return NoSuit
+}
+
 // validateEscaleraSequence is the core run-check used for both creation and
 // lay-off. It verifies suit consistency and consecutiveness.
 func validateEscaleraSequence(cards []Card) error {
@@ -77,14 +87,7 @@ func validateEscaleraSequence(cards []Card) error {
 		return errors.New("escalera vacía")
 	}
 
-	// Identify the suit from the first non-joker card.
-	suit := NoSuit
-	for _, c := range cards {
-		if !c.IsJoker() {
-			suit = c.Suit
-			break
-		}
-	}
+	suit := escaleraSuit(cards)
 	if suit == NoSuit {
 		return errors.New("una escalera no puede consistir únicamente en comodines")
 	}
@@ -676,9 +679,9 @@ func CanLayOffEscalera(meld *Meld, card Card) error {
 		return errors.New("la combinación no es una escalera")
 	}
 
-	// Check whether the card collides with the joker's represented rank.
+	// Check whether the card is the one the joker represents, suit included.
 	// If so, validate the re-anchor outcome rather than naive end-extension.
-	if !card.IsJoker() {
+	if card.Suit == escaleraSuit(meld.Cards) {
 		repRank, aceHigh, hasJoker := jokerRepresentedRank(meld)
 		if hasJoker {
 			incoming := int(card.Rank)

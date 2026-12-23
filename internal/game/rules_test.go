@@ -1378,16 +1378,17 @@ func TestJokerDiscardForbidden(t *testing.T) {
 		}
 	})
 
-	t.Run("cannot discard joker when two jokers and one regular card present", func(t *testing.T) {
+	t.Run("cannot discard joker when two jokers and two regular cards present", func(t *testing.T) {
 		g, _ := NewGame(players, 0)
 		g.Players[0].Hand = Hand{
 			joker(0), joker(1),
-			c(King, Spades),
+			c(King, Spades), c(Four, Hearts),
 		}
 		g.Phase = PhaseMelding
-		// Try to discard joker(0) (index 0) — forbidden because King is present
+		// Try to discard joker(0) (index 0): with a single other card it would be
+		// allowed, see TestDiscardStuckJoker.
 		if err := g.Discard("p1", 0); err == nil {
-			t.Error("expected error: joker cannot be discarded when non-joker card is present")
+			t.Error("expected error: joker cannot be discarded when other cards are present")
 		}
 	})
 
@@ -1853,4 +1854,84 @@ func TestJokerReAnchorLayOff(t *testing.T) {
 			})
 		}
 	})
+}
+
+// TestDisplacingJokerNeedsSameSuit: the card that takes the joker's place in an
+// escalera must be of its suit, like any other.
+func TestDisplacingJokerNeedsSameSuit(t *testing.T) {
+	melds := map[string][]Card{
+		"joker at the high end": {c(Two, Hearts), c(Three, Hearts), joker(0)},
+		"joker in a gap":        {c(Three, Hearts), joker(0), c(Five, Hearts)},
+		"joker comes first":     {joker(0), c(Five, Hearts), c(Six, Hearts)},
+	}
+	for name, cards := range melds {
+		t.Run(name, func(t *testing.T) {
+			meld := &Meld{Type: MeldEscalera, Cards: cards}
+			if err := CanLayOffEscalera(meld, c(Four, Clubs)); err == nil {
+				t.Error("4♣ was accepted in an escalera of hearts")
+			}
+			if err := CanLayOffEscalera(meld, c(Four, Hearts)); err != nil {
+				t.Errorf("4♥ was refused: %v", err)
+			}
+		})
+	}
+}
+
+// TestDiscardStuckJoker: a player left with jokers and one more card may discard a
+// joker that fits nowhere. Otherwise they would discard the card they draw on every
+// turn, and a round where everyone is like that would never end.
+func TestDiscardStuckJoker(t *testing.T) {
+	pierna := Meld{Type: MeldPierna, Cards: []Card{c(Ten, Spades), c(Ten, Hearts), c(Ten, Clubs)}}
+	full := Meld{Type: MeldEscalera, Cards: []Card{c(Five, Clubs), c(Six, Clubs), joker(3)}}
+	open := Meld{Type: MeldEscalera, Cards: []Card{c(Five, Clubs), c(Six, Clubs), c(Seven, Clubs)}}
+	four := c(Four, Diamonds)
+
+	tests := []struct {
+		name   string
+		hand   Hand
+		melds  []Meld
+		picked *Card
+		ok     bool
+	}{
+		{"a joker and one card", Hand{joker(0), four}, []Meld{pierna, full}, nil, true},
+		{"two jokers and one card", Hand{joker(0), joker(1), four}, []Meld{pierna}, nil, true},
+		{"only jokers", Hand{joker(0), joker(1)}, []Meld{pierna}, nil, true},
+		{"the joker fits on the table", Hand{joker(0), four}, []Meld{pierna, open}, nil, false},
+		{"two other cards", Hand{joker(0), four, c(Nine, Hearts)}, []Meld{pierna}, nil, false},
+		{"the other card came from the discard pile", Hand{joker(0), four}, []Meld{pierna}, &four, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			g, _ := NewGame([]struct{ ID, Name string }{{"p1", "Alice"}, {"p2", "Bob"}}, 0)
+			g.Phase = PhaseMelding
+			player := g.activePlayer()
+			player.HasMelded = true
+			player.Hand = append(Hand{}, tt.hand...)
+			player.PickedUpDiscard = tt.picked
+			g.Melds = tt.melds
+
+			err := g.Discard(player.ID, 0)
+			if !tt.ok {
+				if err == nil {
+					t.Fatal("the joker was discarded")
+				}
+				if len(player.Hand) != len(tt.hand) || g.activePlayer() != player {
+					t.Errorf("a refused discard changed the game: hand %v", player.Hand)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Discard() = %v", err)
+			}
+			if top, _ := g.DiscardTop(); !top.IsJoker() {
+				t.Errorf("top of the discard pile = %v, want the joker", top)
+			}
+			if len(player.Hand) != len(tt.hand)-1 {
+				t.Errorf("hand = %v", player.Hand)
+			}
+			if g.activePlayer() == player {
+				t.Error("the turn did not pass")
+			}
+		})
+	}
 }

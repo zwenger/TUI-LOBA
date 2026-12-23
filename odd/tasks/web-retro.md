@@ -18,8 +18,10 @@ Branch: `feat/web-retro` · Delivery strategy: `ask-on-risk` · Tests: `go test 
 - **S11** "quiero que te fijes porque veo muy poco espacio en la mesa, que pasaria si hay muchas jugadas en mesa? entran todas y son visibles ?"
 - **S12** "al avatar de la loba se le corta la cabeza con la barra superior": heads and the turn arrow stay clear of the top bar.
 - **S13** "las cartas son mejorables, fijate algo mas como lo hace balatro. va por buen camino pero a las cartas les falta mas trabajo." Its principles (clear index, framed art, cards that move), not its drawings.
-- **S14** "dame controles del sonido para bajar el volumen. y al volumen actual bajalo un 30%".
+- **S14** "dame controles del sonido para bajar el volumen. y al volumen actual bajalo un 30%". Later: "a la musica ponela al 15% por defecto". Effects stay at 70%.
 - **S15** "el boton de copiar invitacion funciona raro, porque no copia el codigo, es el flow mas comun". Copying gives the code; the direct link stays as a second choice; a pasted link works in the code field.
+- **S16** An escalera takes only cards of its suit, also in the place of its joker (`REGLAS.md`).
+- **S17** "si te queda un comodín y la carta que robaste, y el comodín no entra en ninguna jugada, podés descartarlo" (proposed to the user, accepted in L27). Applied also with more than one joker, which gets stuck in the same way.
 
 Assumptions (not stated by the user):
 - The room creator's browser runs the server, as the host does today. Closing that tab ends the game.
@@ -42,6 +44,9 @@ Assumptions (not stated by the user):
 - [x] **T13** Room above the characters (S12) · inline · `cba1c1f` · RED: no room above the heads; GREEN on every screen size and player count tested
 - [x] **T14** Volume sliders, 30% lower by default (S14) · inline · `e176a28` · 5 tests RED then GREEN; rendered offline, music RMS goes from 0.1479 to 0.1035 (70%)
 - [x] **T15** Copy the code, accept pasted invitations (S15) · inline · `a8868f3` · RED then GREEN; clipboard read back in Chrome, and a guest joined by pasting the full link
+- [x] **T16** Suit of the card that displaces a joker (S16) · inline · branch `fix/joker-rules` · RED: 4♣ accepted among hearts; GREEN
+- [x] **T17** Discard a stuck joker (S17) · inline · branch `fix/joker-rules` · RED then GREEN; whole games by bots: 5 of 400 endless with the rule alone, 0 of 400 once the test starts over after a stuck round
+- [x] **T18** Music at 15% by default (S14) · inline · branch `fix/joker-rules` · RED then GREEN
 - [ ] **T11** Purpose-made card back, logo and title screen images · waiting for the user's Cursor quota; the current ones work without them
 
 ## Log
@@ -71,3 +76,6 @@ Assumptions (not stated by the user):
 - **L23** (2026-12-23, verbatim): "en el reverso de carta que usas para el mazo apenas se ve a la loba, se ve su pelo blanco y solo media cabeza. arregla eso y lo demas esta bien". The medallion is larger and holds the small portrait, whole head included. The rest of the deck is approved (S13). Risk: none.
 - **L24** (2026-12-23, verbatim): "dale, subí la rama y abrí el PR". One pull request, #10. CI: build, lint and web pass; `vulncheck` failed on the Go 1.26.4 standard library, as it already does on `main`.
 - **L25** (2026-12-23, verbatim): "dale, subí Go a 1.26.12 en este PR ya active eso del source de pages". `govulncheck` now reports nothing; vet, lint, race tests, web tests and the build pass. Risk: item 5 (the toolchain that also builds the terminal game).
+- **L26** Pull request #10 merged and published at https://zwenger.github.io/TUI-LOBA/. The first run of the Pages workflow failed: "three bots finish a whole game" ran into a round that never ended (2 of 40 runs here). A second run published. Checked on the live site: every file, a room over WebRTC between two browsers on one machine, and a turn.
+- **L27** (2026-12-23, verbatim): "dale, arreglá los dos con esa regla en un PR nuevo y tambien a la musica ponela al 15% por defecto". Added S16, S17 and T16 to T18.
+- **L28** Correction: S17 does not end every stuck round. With one card each and every meld on the table full, nobody can play either. Seen once in 400 games by bots. It needs another rule, which is the user's decision. Risk: none beyond the requested rule change, which the terminal game shares. Assessed medium, `review_due: false`.

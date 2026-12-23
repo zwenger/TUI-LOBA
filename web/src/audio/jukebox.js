@@ -5,7 +5,7 @@ import {Synth} from './synth.js'
 
 const AHEAD = 0.25 // seconds scheduled in advance, so a busy page never stutters
 const STORE = 'loba.audio'
-const USUAL = 0.7 // out of 1, the loudest
+const USUAL = {music: 0.15, effects: 0.7} // out of 1, the loudest
 
 export class Jukebox {
   constructor() {
@@ -65,6 +65,9 @@ function load() {
     saved = JSON.parse(localStorage.getItem(STORE))
   } catch {}
   // Earlier versions saved only whether each one was on.
-  const level = value => (value === false ? 0 : Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : USUAL)
-  return {music: level(saved?.music), effects: level(saved?.effects)}
+  const level = kind => {
+    const value = saved?.[kind]
+    return value === false ? 0 : Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : USUAL[kind]
+  }
+  return {music: level('music'), effects: level('effects')}
 }
