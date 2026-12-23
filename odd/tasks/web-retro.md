@@ -19,6 +19,8 @@ Assumptions (not stated by the user):
 - The room creator's browser runs the server, as the host does today. Closing that tab ends the game.
 - UI copy is Spanish, matching the existing game.
 - No TURN server, so some networks cannot connect directly.
+- **S10** "las cartas restantes de mis contrintantes tienen que ser mas visibles, apenas se las ve debajo de la vida y es un dato muy importante durante cada ronda."
+- **S11** "quiero que te fijes porque veo muy poco espacio en la mesa, que pasaria si hay muchas jugadas en mesa? entran todas y son visibles ?"
 
 ## Tasks
 
@@ -30,7 +32,9 @@ Assumptions (not stated by the user):
 - [x] **T5** Original music and effects with WebAudio (S3, S5, S8) · inline · `21b1228` · rendered offline: every song peaks between 0.78 and 0.87, no broken samples
 - [x] **T6** Screens and full game flow (S3, S4, S8, S9) · inline · `8c10db6` · three isolated browsers through public relays: join, chat, reload and reclaim a seat, leave, host gone
 - [x] **T7** Pages workflow, CI and docs (S2) · inline · high-risk item 5 · tested locally under a subfolder; native review of `8c10db6..abc52b2` approved with no findings. The first real deployment waits for the user's push and Pages setting
-- [ ] **T9** Replace the code-drawn art with generated images (S5, S8) · waiting for the user to choose the generator
+- [x] **T9** Replace the code-drawn art with generated images (S5, S8) · inline · `c61bed6` · full rounds in Chrome with 3 players, starts with 2, 4 and 6, desktop and phone, and from a subfolder, no console errors
+- [x] **T10** Crowded tables stay readable; cards left are the largest thing on each bar (S10, S11) · inline · `84b3233` · RED: 49 px where 50 was asked, characters never stepped back; GREEN: 37 web tests, plus a table of 6 players and 18 melds seen on 1280×720, 1920×1080 and a phone upright and sideways
+- [ ] **T11** Purpose-made card back, logo and title screen images · waiting for the user's Cursor quota; the current ones work without them
 
 ## Log
 
@@ -46,3 +50,8 @@ Assumptions (not stated by the user):
 - **L10** (2026-12-23, verbatim): "tambien mira bien los assets del repo que te pase… ese pixel art esta mucho mas pulido que el tuyo". Its 108 images were generated with an image model through Codex CLI (`docs/arte.md` there); that tool is not available here, and S5 asks for art made by code. Answer: `web/src/art/sculpt.js` shades vector shapes per material, with folds, cast shadows and a neon rim; characters, cards, city and logo were redrawn on top of it. Nothing was copied.
 - **L11** Independent verification: S1 to S7 and S9 hold. One blocker, a guest posing as the host to newcomers: reproduced with a failing test and fixed (a newcomer who sees two hosts joins neither; settled guests ignore the second one). The native review refused the whole branch for size; only the publication slice will be reviewed.
 - **L12** (2026-12-23, verbatim): "che te limaste con eso de los assets propios... busquemos alguna forma de generarlos como en el repo que te pase o algo para que no esten pintados con codigo.. tengo varios tipos de llm aqui en orca con cursor tambien o no podes generar imagenes vos u otro modelo de antrhopic ?" Claude models cannot produce images (Anthropic's vision docs). Cursor's agent can, with Nano Banana Pro (Cursor 2.4 changelog).
+- **L13** (2026-12-23, verbatim): "dale, usá cursor y generá las dos imágenes de prueba". Cursor's agent generates images from its terminal client. The first she-wolf copied the stiffness of the code-drawn reference; describing her in words alone gave a far better one.
+- **L14** (2026-12-23, verbatim): "el fondo poternio esta god, pero al personaje le falta algo mas pixel art... o como el contra antiguo o como el repo que te pase. Al personaje se lo ve como "demasiado pulido" fijate bien". The reference repository shrinks its sprites to about 80 pixels with hard edges; ours now stand 84 pixels tall with 20 flat colors.
+- **L15** (2026-12-23, verbatim): "me cierra ese nivel si, para los avatars de la seleccion de personaje: - hay que generar unas imagenes de avatar como en los juegos de pelea que se ve grande la cara y apenas parte del busto. llevemos las cartas al mismo estilo asi quede todo en sync. durante la partida quiero que chequees 2 cosas: - las cartas restantes de mis contrintantes tienen que ser mas visibles, apenas se las ve debajo de la vida y es un dato muy importante durante cada ronda. - quiero que te fijes porque veo muy poco espacio en la mesa, que pasaria si hay muchas jugadas en mesa? entran todas y son visibles ?" Added S10, S11, T10 and T11.
+- **L16** Cursor's usage limit was reached after the six character sheets, the she-wolf's portrait and the suits. The other five portraits are cut from their sheets; the title screen reuses the avenue, the card back uses her portrait, and the logo stays drawn by code.
+- **L17** Finding for S11: every meld always fitted, but with 6 players and 18 melds of 5 the cards were 36 px wide on a laptop and 20 px on a phone. Now 56 and 35: melds show only the top of each card and the characters step back as the table fills.
