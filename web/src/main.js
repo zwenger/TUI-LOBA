@@ -4,6 +4,7 @@
 import {cardImage} from './art/cards.js'
 import {FIGHTERS, FIGHTER_IDS, fighterBust, fighterFace, fighterFor} from './art/fighters.js'
 import {loadFont} from './art/font.js'
+import {loadImages} from './art/images.js'
 import {Scene, logo} from './art/scene.js'
 import {Jukebox} from './audio/jukebox.js'
 import {codeFromLink, linkFor, newCode, parseCode} from './net/code.js'
@@ -433,7 +434,12 @@ function frame(now) {
 }
 
 addEventListener('resize', resize)
-await loadFont()
+try {
+  await Promise.all([loadFont(), loadImages()])
+} catch (error) {
+  toast('No se pudieron cargar los dibujos. Recargá la página.', 'error')
+  throw error
+}
 buildHome()
 show('home')
 requestAnimationFrame(frame)

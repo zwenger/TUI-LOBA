@@ -4,7 +4,8 @@
 
 import {COLORS as C} from '../art/pixels.js'
 import {FONT_NAME} from '../art/font.js'
-import {FIGHTERS, FRAME_H, FRAME_W, fighterBust, fighterFor, fighterFrame} from '../art/fighters.js'
+import {FIGHTERS, fighterBust, fighterFor} from '../art/fighters.js'
+import {drawPose} from '../art/images.js'
 
 const IN = 0.09, HOLD = 0.34, OUT = 0.2
 const STAYS = new Set(['win', 'ko'])
@@ -142,16 +143,17 @@ export class Stage {
 
       const {clip} = actor
       const pose = clip?.pose
-      let image, amount = 0
-      if (!clip) image = fighterFrame(actor.look, 'idle', 'breathe', this.still ? 0 : (Math.sin(this.clock * (active ? 7 : 3) + i * 1.3) + 1) / 2)
-      else {
+      const breath = this.still ? 0 : (Math.sin(this.clock * (active ? 7 : 3) + i * 1.3) + 1) / 2
+      let amount = 0
+      if (clip) {
         const leaving = clip.time - IN - HOLD
         amount = clip.time < IN ? clip.time / IN : STAYS.has(pose) || leaving < 0 ? 1 : Math.max(0, 1 - leaving / OUT)
-        image = fighterFrame(actor.look, 'idle', pose, amount)
       }
       const hop = pose === 'rise' ? amount * box.h * 0.2 : pose === 'win' && !this.still ? Math.abs(Math.sin(clip.time * 7)) * box.h * 0.07 : 0
       ctx.globalAlpha = player.connected ? 1 : 0.4
-      sprite(ctx, image, box.x, box.y - hop, box.w, box.h, this.flipped(i, places))
+      const flip = this.flipped(i, places)
+      const lunge = pose === 'punch' ? amount * box.h * 0.08 * (flip ? -1 : 1) : 0
+      drawPose(ctx, actor.look, amount > 0.4 ? pose : breath > 0.5 ? 'breathe' : 'idle', middle + lunge, box.y + box.h * 0.977 - hop, box.h, flip)
       ctx.globalAlpha = 1
       if (active && !clip) {
         const bob = this.still ? 0 : Math.abs(Math.sin(this.clock * 5)) * 6
@@ -183,7 +185,7 @@ export class Stage {
     for (const {player, text, time, life} of this.damage) {
       const {figure: f} = stand(player)
       ctx.globalAlpha = Math.min(1, (life - time) * 2)
-      lettering(ctx, text, f.x + f.w / 2, f.y + f.h * 0.5 - Math.min(1, time * 3) * 14, Math.min(46, f.h * 0.4), TONES.fire)
+      lettering(ctx, text, f.x + f.w / 2, f.y + f.h * 0.5 - Math.min(1, time * 3) * 14, Math.max(24, Math.min(46, f.h * 0.4)), TONES.fire)
       ctx.globalAlpha = 1
     }
     if (this.combo) {
@@ -242,7 +244,7 @@ export class Stage {
       const {look} = this.actors.get(player.id)
       const size = Math.min(rows > 1 ? 52 : 46, (cw * 0.8) / (Math.max(player.name.length, 5) * 0.62))
       const bust = fighterBust(look)
-      const height = Math.min(ch * 0.94 - size * 2.1, h * 0.62, (cw * 1.5 * bust.height) / bust.width)
+      const height = Math.min(ch * 0.94 - size * 2.1, h * 0.62, cw * 1.08)
       const width = (height * bust.width) / bust.height
       const middle = x + cw / 2
       const top = y + (ch - height - size * 1.7) / 2

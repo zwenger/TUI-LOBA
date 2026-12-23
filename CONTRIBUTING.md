@@ -43,7 +43,8 @@ make web-test    # needs Node 22 or newer
 |---|---|
 | `web/src/net/` | Rooms: codes, sessions, and the two transports (WebRTC and local tabs) |
 | `web/src/table/` | The table: what changed, where things go, the show, and input |
-| `web/src/art/` | Everything visible, drawn by code. `sculpt.js` shades vector shapes into pixel art |
+| `web/src/art/` | The cast, the cards, the backdrop and the lettering |
+| `web/assets/` | Generated images; its README explains sizes and how to add more |
 | `web/src/audio/` | Songs as text, and the synthesizer that plays them |
 | `web/vendor/` | Trystero, the only third-party code. See its README to update it |
 

@@ -1,5 +1,4 @@
-// Pixel-art helpers. Everything visible in the game is drawn by code on small
-// canvases and scaled up, so there are no image files to load.
+// Pixel-art helpers for what is drawn by code: cards, lettering and the logo.
 
 export const COLORS = {
   night: '#12062b', indigo: '#2b1466', violet: '#6a2bd9', pink: '#ff2e88', rose: '#ff7ab8',
@@ -8,7 +7,7 @@ export const COLORS = {
 }
 
 /** Suits in engine order: spades, hearts, diamonds, clubs. One color each. */
-export const SUIT_COLORS = ['#3a1fa8', '#e8156f', '#e8650a', '#00857a']
+export const SUIT_COLORS = ['#2f2a9e', '#ee1c4e', '#e86f08', '#007a62']
 
 export function canvas(w, h) {
   const c = document.createElement('canvas')
@@ -17,13 +16,6 @@ export function canvas(w, h) {
   const ctx = c.getContext('2d')
   ctx.imageSmoothingEnabled = false
   return ctx
-}
-
-/** Scales pixel art up by a whole factor, keeping hard edges. */
-export function enlarge(ctx, factor) {
-  const big = canvas(ctx.canvas.width * factor, ctx.canvas.height * factor)
-  big.drawImage(ctx.canvas, 0, 0, big.canvas.width, big.canvas.height)
-  return big.canvas
 }
 
 export function rect(ctx, color, x, y, w = 1, h = 1) {
@@ -36,12 +28,6 @@ export function plot(ctx, color, x0, y0, w, h, inside) {
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
       if (inside(x, y)) rect(ctx, typeof color === 'function' ? color(x, y) : color, x0 + x, y0 + y)
-}
-
-export function oval(ctx, color, cx, cy, rx, ry) {
-  const x0 = Math.floor(cx - rx), y0 = Math.floor(cy - ry)
-  plot(ctx, color, x0, y0, Math.ceil(rx * 2) + 1, Math.ceil(ry * 2) + 1,
-    (x, y) => ((x0 + x + 0.5 - cx) / rx) ** 2 + ((y0 + y + 0.5 - cy) / ry) ** 2 <= 1)
 }
 
 const GLYPHS = {

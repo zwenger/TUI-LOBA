@@ -40,7 +40,8 @@ h2 { font-size: 20px; font-weight: 400; color: var(--yellow); text-transform: up
 
 .fighters { border: 0; padding: 0; min-width: 0; }
 .fighters legend, .field { color: var(--soft); text-transform: uppercase; font-size: 14px; }
-.roster { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 8px; }
+.roster { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 10px; }
+.panel:has(.roster) { width: min(100%, 860px); }
 .roster label { cursor: pointer; }
 .roster input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
 .roster canvas { width: 100%; display: block; image-rendering: pixelated; background: linear-gradient(#3b1a80, #b3145f); border: 3px solid #0b0320; outline: 2px solid var(--violet); }
@@ -124,7 +125,7 @@ kbd { background: var(--indigo); padding: 1px 6px; font: inherit; }
 
 @media (max-width: 620px) {
   .roster { grid-template-columns: repeat(3, 1fr); }
-  .roster canvas { width: 84px; margin: auto; }
+  .roster canvas { width: min(27vw, 128px); margin: auto; }
   .choices { grid-template-columns: 1fr; }
   .panel { padding: 14px; }
   .top { gap: 0; } .top button { padding: 0 6px; font-size: 12px; } .top strong { font-size: 12px; }
