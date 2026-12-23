@@ -5,14 +5,12 @@ const hz = note => 440 * 2 ** ((note - 69) / 12)
 export class Synth {
   constructor(ctx) {
     this.ctx = ctx
-    this.master = ctx.createDynamicsCompressor()
-    this.master.threshold.value = -14
-    this.master.ratio.value = 5
-    const headroom = ctx.createGain() // the busiest song would touch the ceiling
-    headroom.gain.value = 0.88
-    this.master.connect(headroom).connect(ctx.destination)
-    this.music = this.bus(0.5)
-    this.effects = this.bus(0.7)
+    this.out = ctx.createGain() // the busiest song would touch the ceiling
+    this.out.gain.value = 0.88
+    this.out.connect(ctx.destination)
+    this.volumes = {}
+    this.music = this.bus('music', 0.5)
+    this.effects = this.bus('effects', 0.7)
 
     // A dotted echo gives the lead and arpeggio their space.
     this.echo = ctx.createDelay(1)
@@ -31,11 +29,21 @@ export class Synth {
     for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1
   }
 
-  bus(level) {
+  /** Instruments enter a bus at `level`; the player's volume comes after its compressor, which would undo it. */
+  bus(kind, level) {
     const gain = this.ctx.createGain()
     gain.gain.value = level
-    gain.connect(this.master)
+    const even = this.ctx.createDynamicsCompressor()
+    even.threshold.value = -14
+    even.ratio.value = 5
+    this.volumes[kind] = this.ctx.createGain()
+    gain.connect(even).connect(this.volumes[kind]).connect(this.out)
     return gain
+  }
+
+  /** kind: 'music' or 'effects'; level: from 0 to 1. */
+  volume(kind, level) {
+    this.volumes[kind].gain.setTargetAtTime(level, this.ctx.currentTime, 0.03)
   }
 
   /** A gain that rises, holds and falls: the shape of every note. */

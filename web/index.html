@@ -101,8 +101,11 @@
 </aside>
 
 <div id="sound" class="sound">
-  <button type="button" id="music" aria-pressed="true" aria-label="Música">♪</button>
-  <button type="button" id="effects" aria-pressed="true" aria-label="Efectos de sonido">FX</button>
+  <button type="button" id="volume" aria-expanded="false" aria-controls="mixer">Sonido</button>
+  <div id="mixer" class="mixer" hidden>
+    <label>Música <output id="music-level"></output><input type="range" id="music" min="0" max="100" step="5"></label>
+    <label>Efectos <output id="effects-level"></output><input type="range" id="effects" min="0" max="100" step="5"></label>
+  </div>
 </div>
 <p id="toast" class="toast" role="status"></p>
 <p id="lost" class="lost" hidden>Se cortó la señal con el anfitrión. Reintentando…</p>

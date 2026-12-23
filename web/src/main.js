@@ -46,7 +46,7 @@ function show(name) {
   for (const id of SCREENS) $(id).hidden = id !== name
   document.body.classList.toggle('playing', name === 'hud')
   if (name !== 'hud') $('side').hidden = true
-  // The sound switches sit in the top bar during a fight, in a corner otherwise.
+  // The sound button sits in the top bar during a fight, in a corner otherwise.
   if (name === 'hud') $('talk').after($('sound'))
   else document.body.append($('sound'))
   sound.song(name === 'hud' ? songForGame() : name === 'home' ? 'title' : 'lobby')
@@ -344,12 +344,28 @@ for (const node of document.querySelectorAll('[data-open]'))
     $(node.dataset.open).showModal()
   })
 for (const kind of ['music', 'effects']) {
-  $(kind).setAttribute('aria-pressed', String(sound.settings[kind]))
-  click(kind, () => $(kind).setAttribute('aria-pressed', String(sound.toggle(kind))))
+  const slider = $(kind), show = () => ($(`${kind}-level`).textContent = slider.value)
+  slider.value = Math.round(sound.levels[kind] * 100)
+  show()
+  slider.addEventListener('input', () => {
+    sound.volume(kind, slider.value / 100)
+    show()
+  })
 }
+$('effects').addEventListener('change', () => sound.effect('turn')) // to hear the new level
+function openMixer(open) {
+  $('mixer').hidden = !open
+  $('volume').setAttribute('aria-expanded', String(open))
+}
+click('volume', () => openMixer($('mixer').hidden))
+addEventListener('pointerdown', event => event.target.closest('#sound') || openMixer(false))
 
 addEventListener('keydown', event => {
   sound.unlock()
+  if (event.key === 'Escape' && !$('mixer').hidden) {
+    openMixer(false)
+    return $('volume').focus()
+  }
   const busy = event.target.closest?.('input') || document.querySelector('dialog[open]') || $('hud').hidden
   if (busy || event.ctrlKey || event.metaKey || event.altKey) return
   const onButton = event.target.closest?.('button')
