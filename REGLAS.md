@@ -50,7 +50,9 @@ Si el jugador **ya bajó al menos una combinación** en esta o en rondas anterio
 
 El jugador descarta una carta boca arriba al pozo para terminar su turno.
 
-- **No se puede descartar un comodín** mientras haya otra carta en la mano. El comodín debe jugarse en una combinación. Excepción: si la mano consiste únicamente en comodines (situación muy rara), se permite descartarlo para terminar el turno.
+- **No se puede descartar un comodín** mientras haya otra carta en la mano. El comodín debe jugarse en una combinación. Hay dos excepciones:
+  - Si la mano consiste únicamente en comodines, se permite descartarlo para terminar el turno.
+  - Si en la mano solo quedan comodines y **una** carta recién robada del mazo, y el comodín no entra en ninguna combinación de la mesa, se permite descartar el comodín. Sin esta excepción habría que descartar siempre la carta robada, y una ronda en la que todos quedaran así no terminaría nunca.
 
 ---
 
@@ -84,7 +86,7 @@ Ejemplos válidos: `5♣ 6♣ 7♣` | `A♦ 2♦ 3♦` | `Q♥ K♥ A♥` | `5�
 - Solo se permiten en **escaleras**, nunca en piernas.
 - **Máximo 1 comodín** por escalera.
 - Al guardar una escalera, el comodín queda fijado en la posición de la secuencia que ocupa y **no se puede desplazar ni canjear**.
-- **No se puede descartar un comodín** salvo que sea la única carta que queda en la mano (ver sección Descartar).
+- **No se puede descartar un comodín**, salvo en las dos excepciones de la sección Descartar.
 
 > **Variante conocida**: algunas versiones permiten hasta 2 comodines por escalera, o permiten canjear el comodín por la carta real que representa. **Esta implementación** no soporta ninguna de las dos variantes: máximo 1 comodín, sin canje.
 
@@ -169,7 +171,7 @@ El jugador que cierra recibe **0 puntos** en esa ronda.
 | Comodines por escalera | Máximo 1 |
 | Movimiento de comodín | No soportado |
 | Canje de comodín | No soportado |
-| Descartar comodín | Prohibido (excepción: única carta en mano) |
+| Descartar comodín | Prohibido (excepciones: solo quedan comodines, o comodines que no entran en la mesa y una carta robada) |
 | Puntuación del As | 15 puntos |
 | Puntuación del comodín | 25 puntos |
 | Límite de puntos | 101 (superarlo termina el juego) |

@@ -417,19 +417,8 @@ func (g *Game) Discard(playerID string, cardIndex int) error {
 
 	card := player.Hand[cardIndex]
 
-	// Joker discard rule: a joker cannot be discarded, UNLESS it is the only card
-	// remaining in hand (forced discard with no other option).
-	if card.IsJoker() {
-		allJokers := true
-		for _, c := range player.Hand {
-			if !c.IsJoker() {
-				allJokers = false
-				break
-			}
-		}
-		if !allJokers {
-			return errors.New("no se puede descartar un comodín")
-		}
+	if card.IsJoker() && !canDiscardJoker(player, g.Melds) {
+		return errors.New("no se puede descartar un comodín")
 	}
 
 	// If the player picked up the discard this turn, enforce usage rules.
@@ -476,6 +465,32 @@ func (g *Game) Discard(playerID string, cardIndex int) error {
 
 	g.advanceTurn()
 	return nil
+}
+
+// canDiscardJoker reports whether the player may discard a joker: only when their
+// hand is all jokers, or jokers plus one card drawn from the stock and the joker
+// fits nowhere on the table. Without that second case the drawn card would be the
+// only legal discard on every turn, and a round where everyone is left with jokers
+// would never end.
+func canDiscardJoker(player *Player, melds []Meld) bool {
+	others := 0
+	for _, c := range player.Hand {
+		if !c.IsJoker() {
+			others++
+		}
+	}
+	if others == 0 {
+		return true
+	}
+	if others > 1 || player.PickedUpDiscard != nil {
+		return false
+	}
+	for i := range melds {
+		if melds[i].Type == MeldEscalera && CanLayOffEscalera(&melds[i], Card{Rank: Joker, Suit: NoSuit}) == nil {
+			return false
+		}
+	}
+	return true
 }
 
 // AutoPlayDisconnected auto-plays for a disconnected player: draw stock, discard it.

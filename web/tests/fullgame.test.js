@@ -57,7 +57,10 @@ async function inSync(bots) {
   }
 }
 
-test('three bots finish a whole game', {timeout: 60_000}, async t => {
+const latest = bot => bot.log.findLast(e => e.type === 'state').payload
+
+/** Plays a game to the end. Returns nothing if a round gets stuck. */
+async function playGame(t) {
   const code = newCode()
   const bots = [await new Player('ana').host(code), new Player('beto').join(code), new Player('caro').join(code)]
   t.after(() => bots.forEach(b => b.session.leave()))
@@ -65,22 +68,30 @@ test('three bots finish a whole game', {timeout: 60_000}, async t => {
   bots[0].session.send({type: 'start'})
   await Promise.all(bots.map(b => b.until('state')))
 
-  const latest = bot => bot.log.findLast(e => e.type === 'state').payload
-  let turns = 0
-  while (latest(bots[0]).phase !== 'game_over' && turns < 5000) {
+  for (let turns = 0; latest(bots[0]).phase !== 'game_over'; ) {
     await inSync(bots)
     const state = latest(bots[0])
     if (state.phase === 'round_end') {
       await bots[0].act({type: 'next_round'})
+      turns = 0
       continue
     }
-    const active = bots.find(b => b.name === state.players.find(p => p.is_active).name)
-    await playTurn(active)
+    if (++turns > LONGEST_ROUND) return
+    await playTurn(bots.find(b => b.name === state.players.find(p => p.is_active).name))
     await inSync(bots)
-    turns++
   }
+  return latest(bots[0])
+}
 
-  const end = latest(bots[0])
+// The rules allow a round without end: everyone down to one card and no meld on the
+// table that takes any more. It is rare, so after one of those the bots start over.
+const LONGEST_ROUND = 300
+
+test('three bots finish a whole game', {timeout: 60_000}, async t => {
+  let end
+  for (let games = 0; !end && games < 4; games++) end = await playGame(t)
+  assert.ok(end, 'four games in a row got stuck')
+
   assert.equal(end.phase, 'game_over')
   const totals = end.players.map(p => p.total_score)
   assert.ok(Math.max(...totals) > 101, `scores ${totals}`)
