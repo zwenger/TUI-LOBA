@@ -1854,3 +1854,24 @@ func TestJokerReAnchorLayOff(t *testing.T) {
 		}
 	})
 }
+
+// TestDisplacingJokerNeedsSameSuit: the card that takes the joker's place in an
+// escalera must be of its suit, like any other.
+func TestDisplacingJokerNeedsSameSuit(t *testing.T) {
+	melds := map[string][]Card{
+		"joker at the high end": {c(Two, Hearts), c(Three, Hearts), joker(0)},
+		"joker in a gap":        {c(Three, Hearts), joker(0), c(Five, Hearts)},
+		"joker comes first":     {joker(0), c(Five, Hearts), c(Six, Hearts)},
+	}
+	for name, cards := range melds {
+		t.Run(name, func(t *testing.T) {
+			meld := &Meld{Type: MeldEscalera, Cards: cards}
+			if err := CanLayOffEscalera(meld, c(Four, Clubs)); err == nil {
+				t.Error("4♣ was accepted in an escalera of hearts")
+			}
+			if err := CanLayOffEscalera(meld, c(Four, Hearts)); err != nil {
+				t.Errorf("4♥ was refused: %v", err)
+			}
+		})
+	}
+}

@@ -92,7 +92,7 @@ Ejemplos válidos: `5♣ 6♣ 7♣` | `A♦ 2♦ 3♦` | `Q♥ K♥ A♥` | `5�
 
 ### Re-anclaje del comodín al agregar la carta real
 
-Cuando un jugador agrega a una escalera exactamente la carta que el comodín está representando en ese momento, el motor aplica la regla de **re-anclaje**:
+Cuando un jugador agrega a una escalera exactamente la carta que el comodín está representando en ese momento (mismo valor y **mismo palo** que la escalera), el motor aplica la regla de **re-anclaje**:
 
 - El comodín cede su posición a la carta real y se desplaza hacia el extremo libre más cercano de la escalera (se prefiere el extremo alto cuando ambos extremos están libres, por coherencia con la convención de posicionamiento inicial).
 - Si el comodín estaba en un extremo, se desplaza un paso más hacia ese mismo extremo (representa ahora la siguiente carta en esa dirección).
