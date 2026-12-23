@@ -31,6 +31,7 @@ type Command struct {
 	// join
 	Name    string `json:"name,omitempty"`
 	Version string `json:"version,omitempty"` // client version, sent with CmdJoin
+	Avatar  string `json:"avatar,omitempty"`  // optional character chosen by the player
 
 	// claim_seat
 	SeatID string `json:"seat_id,omitempty"`
@@ -88,6 +89,7 @@ type PlayerView struct {
 	// TurnIndex is the 1-based fixed position in the turn rotation (1 = first to play).
 	// It never changes once a game starts, even after reconnects.
 	TurnIndex  int    `json:"turn_index"`
+	Avatar     string `json:"avatar,omitempty"` // character chosen when joining, if any
 }
 
 // RevealedPlayerHand holds one player's publicly-revealed hand for the
@@ -162,6 +164,9 @@ type Envelope struct {
 // LobbyState is sent while waiting for the host to start.
 type LobbyState struct {
 	Players    []string `json:"players"`
+	// Avatars holds each player's chosen character, in the same order as Players.
+	// Omitted when nobody chose one.
+	Avatars    []string `json:"avatars,omitempty"`
 	HostID     string   `json:"host_id"`
 	// PublicAddr is the bore.pub TCP address friends can use to join from outside
 	// the LAN (e.g. "0.tcp.bore.pub.io:12345"). Empty when --public was not used.

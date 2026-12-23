@@ -22,3 +22,7 @@ coverage.html
 
 # Source art (oversized originals)
 tui-loba.png
+
+# Web build output (make web)
+web/loba.wasm
+web/wasm_exec.js

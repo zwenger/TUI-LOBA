@@ -1,6 +1,6 @@
 module github.com/zwenger/TUI-LOBA
 
-go 1.26.4
+go 1.26.12
 
 require (
 	github.com/FrontMage/bore-go v0.0.0-20251217071655-b6194f9f351c
