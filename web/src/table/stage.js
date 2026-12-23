@@ -156,12 +156,12 @@ export class Stage {
       drawPose(ctx, actor.look, amount > 0.4 ? pose : breath > 0.5 ? 'breathe' : 'idle', middle + lunge, box.y + box.h * 0.977 - hop, box.h, flip)
       ctx.globalAlpha = 1
       if (active && !clip) {
-        const bob = this.still ? 0 : Math.abs(Math.sin(this.clock * 5)) * 6
+        const bob = this.still ? 0 : Math.abs(Math.sin(this.clock * 5)) * 4
         ctx.fillStyle = C.yellow
         ctx.beginPath()
-        ctx.moveTo(middle - 11, box.y - 4 - bob)
-        ctx.lineTo(middle + 11, box.y - 4 - bob)
-        ctx.lineTo(middle, box.y + 9 - bob)
+        ctx.moveTo(middle - 10, box.y - 13 - bob)
+        ctx.lineTo(middle + 10, box.y - 13 - bob)
+        ctx.lineTo(middle, box.y - 2 - bob)
         ctx.fill()
       }
     })
@@ -198,7 +198,7 @@ export class Stage {
       const {text, tone, small, time, life} = letters
       const size = Math.min(small ? 50 : 112, (view.w - 60) / (text.length * 0.66))
       const pop = this.still ? 1 : 1 + Math.max(0, 0.12 - time) * 9
-      const y = small ? places.status.y - 26 : (places.area.y + places.status.y) / 2 + size * 0.2
+      const y = small ? places.status.y - 38 : (places.area.y + places.status.y) / 2 + size * 0.2
       ctx.globalAlpha = Math.max(0, Math.min(1, (life - time) * 7))
       lettering(ctx, text, view.w / 2, y, size * pop, TONES[tone])
       ctx.globalAlpha = 1

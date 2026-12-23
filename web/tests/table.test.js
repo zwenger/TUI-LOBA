@@ -93,6 +93,7 @@ test('layout: nothing overlaps or leaves the screen, on any device', () => {
         if (melds.length < 4) assert.ok(l.melds.every(m => m.card >= 44), `melds too small to read: ${where}`)
         // Bodies fill the middle of their frame; that part must stay clear.
         groups.figures = l.stands.map(({figure: f}) => ({x: f.x + f.w * 0.28, y: f.y + f.h * 0.1, w: f.w * 0.44, h: f.h * 0.84}))
+        for (const {figure} of l.stands) assert.ok(figure.y >= view.top + 18, `no room above the heads: ${where}`)
         assert.equal(l.stands.length, players)
         const entries = Object.entries(groups)
         entries.forEach(([kindA, a], i) => entries.slice(i + 1).forEach(([kindB, b]) =>

@@ -11,6 +11,7 @@ export function viewport(cssWidth, cssHeight) {
 }
 
 const READABLE = 58 // the width below which the cards on the table are hard to read
+const HEADROOM = 20 // above every character, for the arrow that marks the turn
 const PEEK = 0.62 // on a crowded table only this much of each card shows: its rank and suit
 
 /**
@@ -52,14 +53,14 @@ function arrange({portrait, w, h, top = 0, bottom = 0}, {players, hand, melds}, 
   const lines = Math.ceil(players / (portrait ? 3 : 6))
   const perRow = Math.ceil(players / lines)
   const table = pileH + 26 + (portrait ? 170 : 0)
-  const most = Math.min(portrait ? 210 : 176, (bottomLine - top - table) / lines - barH - 14)
+  const most = Math.min(portrait ? 210 : 176, (bottomLine - top - table) / lines - barH - HEADROOM - 4)
   const tall = Math.max(46, most * figures)
   const stands = []
   for (let i = 0; i < players; i += perRow) {
     const n = Math.min(perRow, players - i)
     const width = Math.min(portrait ? 300 : 260, (w - 20 - (n - 1) * 10) / n)
     const x = (w - n * width - (n - 1) * 10) / 2
-    const y = top + 6 + (i / perRow) * (tall + barH + 10)
+    const y = top + HEADROOM + (i / perRow) * (tall + barH + HEADROOM)
     const wide = (tall * 176) / 172
     for (let j = 0; j < n; j++) {
       const left = x + j * (width + 10)
