@@ -101,6 +101,7 @@ async function enter(destination, title, text, open) {
     lost: guard(() => ($('lost').hidden = false)),
     missing: guard(reason => goHome({
       'not-found': 'No encontramos esa sala. Revisá el código y que quien la creó siga conectado.',
+      'two-hosts': 'Dos jugadores dicen ser quien creó esta sala, así que no entramos. Pidan una sala nueva con otro código.',
       blocked: 'Encontramos la sala, pero alguna de las dos redes bloquea la conexión directa. Probá con otra red, por ejemplo la del celular.',
       relays: 'No pudimos contactar a los servidores públicos que conectan a los jugadores. Probá de nuevo en un rato.'
     }[reason]))

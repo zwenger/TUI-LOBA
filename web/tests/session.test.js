@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {connect} from '../src/net/transport-local.js'
 import {newCode} from '../src/net/code.js'
+import {joinRoom} from '../src/net/session.js'
 import {Player} from './helpers.js'
 
 const players = (...names) => lobby => names.every(n => lobby.players.includes(n)) && lobby.players.length === names.length
@@ -12,7 +13,7 @@ async function table(t, ...names) {
   t.after(() => [host, ...guests].forEach(p => p.session?.leave()))
   await host.host(code)
   for (const guest of guests) {
-    guest.join(code)
+    guest.join(code, {settleMs: 0})
     await guest.until('lobby')
   }
   return {code, host, guests}
@@ -71,8 +72,9 @@ test('guests learn that the host left', async t => {
   await beto.until('lost')
 })
 
-test('nobody can take over a room that already has a host', async t => {
+test('nobody can take a settled guest away from the host', async t => {
   const {code, host, guests: [beto]} = await table(t, 'ana', 'beto')
+  await new Promise(resolve => setTimeout(resolve, 50)) // let beto settle
   const intruder = connect(code, {
     peerJoined(peer) {
       intruder.send(peer, {k: 'host'})
@@ -88,6 +90,46 @@ test('nobody can take over a room that already has a host', async t => {
   host.session.send({type: 'chat', text: 'hola'})
   assert.equal((await beto.until('message')).text, '[ana] hola')
   assert.ok(!beto.log.some(e => e.type === 'closed'))
+})
+
+/** A guest whose network is played by the test: say(peer, message) delivers to it. */
+function scripted(t, options) {
+  const guest = new Player('beto')
+  const sent = []
+  let handlers
+  const connect = (code, given) => {
+    handlers = given
+    return {send: (peer, message) => sent.push({peer, ...message}), leave() {}}
+  }
+  guest.session = joinRoom({code: 'K7Q2M', name: 'beto', connect, on: guest.on, ...options})
+  t.after(() => guest.session.leave())
+  return {guest, sent, say: (peer, message) => handlers.message(peer, message)}
+}
+const line = text => ({k: 'line', line: JSON.stringify({type: 'message', payload: {text}})})
+
+test('a newcomer who finds two hosts trusts neither', async t => {
+  const {guest, sent, say} = scripted(t)
+  say('impostor', {k: 'host'})
+  say('host', {k: 'host'})
+  assert.equal(await guest.until('missing'), 'two-hosts')
+
+  const before = sent.length
+  guest.session.send({type: 'chat', text: 'secreto'})
+  for (const peer of ['impostor', 'host']) say(peer, line('fake'))
+  assert.equal(sent.length, before)
+  assert.ok(!guest.log.some(e => e.type === 'message'))
+})
+
+test('a guest who is already settled ignores a second host', async t => {
+  const {guest, say} = scripted(t, {settleMs: 5})
+  say('host', {k: 'host'})
+  await new Promise(resolve => setTimeout(resolve, 30))
+  say('impostor', {k: 'host'})
+  say('impostor', line('fake'))
+  say('host', {k: 'host'}) // the real one may greet again after a reconnection
+  say('host', line('hola'))
+  assert.equal((await guest.until('message')).text, 'hola')
+  assert.ok(!guest.log.some(e => e.type === 'missing'))
 })
 
 test('malformed messages do not break the room', async t => {

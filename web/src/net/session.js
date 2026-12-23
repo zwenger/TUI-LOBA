@@ -10,6 +10,7 @@
 
 const ME = 'me'
 const FIND_HOST_MS = 30_000
+const SETTLE_MS = 10_000
 
 /**
  * Creates a room and plays in it.
@@ -61,10 +62,17 @@ export function hostRoom({code, name, avatar, connect, createRoom, on}) {
 /**
  * Joins someone else's room.
  * on: {event(type, payload), closed(), found(), lost(), missing(reason)}
+ *
+ * Anyone who knows the code could claim to run the room. If two peers do so while
+ * we are arriving, there is no telling which one is lying, so we join neither.
+ * Once settled, later claims are ignored: they cannot throw us out.
  */
-export function joinRoom({code, name, avatar, connect, on, findHostMs = FIND_HOST_MS}) {
+export function joinRoom({code, name, avatar, connect, on, findHostMs = FIND_HOST_MS, settleMs = SETTLE_MS}) {
   let host = null // set once: nobody else can take over the room later
   let online = false
+  let settling // timer
+  let settled = false
+  let doubted = false // two peers claimed to be the host
   let reason = 'not-found'
 
   const timer = setTimeout(() => on.missing(reason), findHostMs)
@@ -77,8 +85,15 @@ export function joinRoom({code, name, avatar, connect, on, findHostMs = FIND_HOS
       on.lost()
     },
     message(peer, message) {
-      if (message?.k === 'host' && (host === null || host === peer)) {
+      if (doubted) return
+      if (message?.k === 'host' && host !== null && host !== peer) {
+        if (settled) return
+        doubted = true
+        online = false
+        on.missing('two-hosts')
+      } else if (message?.k === 'host') {
         clearTimeout(timer)
+        if (host === null) settling = setTimeout(() => (settled = true), settleMs)
         host = peer
         online = true
         on.found()
@@ -107,6 +122,7 @@ export function joinRoom({code, name, avatar, connect, on, findHostMs = FIND_HOS
     send,
     leave() {
       clearTimeout(timer)
+      clearTimeout(settling)
       online = false
       return transport.leave()
     }

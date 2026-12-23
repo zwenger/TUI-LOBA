@@ -217,7 +217,8 @@ Good to know:
 - Some networks (offices, a few mobile carriers) block direct connections. If you
   can't get in, try another network.
 - The creator's browser holds every hand, so someone with the technical know-how could
-  peek. Play with people you trust.
+  peek. Play with people you trust, and share the code only with them. If two
+  people claim to have created the room, newcomers are warned and kept out.
 - Web rooms and terminal games (`loba host`) are separate: a browser can't join a
   terminal game, nor the other way around.
 
