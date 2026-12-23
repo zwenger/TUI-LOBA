@@ -496,6 +496,61 @@ func TestLobbyDisconnectRemovesPlayer(t *testing.T) {
 	_ = aliceConn
 }
 
+// TestLobbyIDsStayUniqueAfterLeave: when someone leaves the lobby and another
+// player joins, the newcomer must get their own seat and never share the ID of
+// a player who is still connected.
+func TestLobbyIDsStayUniqueAfterLeave(t *testing.T) {
+	_, addr := startServer(t)
+
+	ana, anaR := dialAndJoin(t, addr, "ana")
+	defer ana.Close()
+	waitLobby(t, anaR, 1)
+	beto, _ := dialAndJoin(t, addr, "beto")
+	waitLobby(t, anaR, 2)
+	caro, caroR := dialAndJoin(t, addr, "caro")
+	defer caro.Close()
+	waitLobby(t, anaR, 3)
+
+	beto.Close()
+	waitLobby(t, anaR, 2)
+
+	dani, daniR := dialAndJoin(t, addr, "dani")
+	defer dani.Close()
+	waitLobby(t, anaR, 3)
+
+	if err := protocol.WriteJSON(ana, protocol.Command{Type: protocol.CmdStart}); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	for name, r := range map[string]*bufio.Reader{"caro": caroR, "dani": daniR} {
+		snap := drainUntilState(t, r)
+		ids := map[string]bool{}
+		self := ""
+		for _, p := range snap.Players {
+			ids[p.ID] = true
+			if p.IsSelf {
+				self += p.Name
+			}
+		}
+		if len(ids) != 3 {
+			t.Errorf("%s sees %d distinct player IDs, want 3", name, len(ids))
+		}
+		if self != name {
+			t.Errorf("%s is seated as %q", name, self)
+		}
+	}
+}
+
+// waitLobby reads lobby updates until one lists exactly n players.
+func waitLobby(t *testing.T, r *bufio.Reader, n int) {
+	t.Helper()
+	for range 20 {
+		if len(drainUntilLobby(t, r).Players) == n {
+			return
+		}
+	}
+	t.Fatalf("lobby never reached %d players", n)
+}
+
 // TestLobbyHostDisconnectPromotion: Alice (host) drops. Bob must receive a
 // lobby broadcast where HostID is Bob's ID (he is promoted).
 func TestLobbyHostDisconnectPromotion(t *testing.T) {

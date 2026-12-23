@@ -26,6 +26,7 @@ type Server struct {
 	pending  map[string]*pending // keyed by pendingID; clients picking a seat
 	hostID   string
 	lobby    []lobbyEntry // ordered player join list
+	lastSeat int          // number of the last player ID handed out; IDs are never reused
 	started  bool
 	port     string
 	hostName string
@@ -373,7 +374,8 @@ func (s *Server) registerPlayer(conn net.Conn, name string) (string, bool, error
 	}
 	// name is guaranteed non-empty by the caller (handleConn loops until a name is provided).
 
-	id := fmt.Sprintf("p%d", len(s.lobby)+1)
+	s.lastSeat++
+	id := fmt.Sprintf("p%d", s.lastSeat)
 
 	cl := &client{
 		id:        id,
