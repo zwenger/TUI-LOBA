@@ -53,7 +53,7 @@ h2 { font-size: 20px; font-weight: 400; color: var(--yellow); text-transform: up
 .choices { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; }
 .join { display: grid; grid-template-columns: 1fr auto; }
 
-.room-code { font-size: 54px; line-height: 1.1; color: var(--cyan); letter-spacing: 6px; text-shadow: 3px 3px 0 #1a4fc0; padding-left: 6px; }
+.room-code { background: none; border: 0; font-size: 54px; line-height: 1.1; color: var(--cyan); letter-spacing: 6px; text-shadow: 3px 3px 0 #1a4fc0; padding-left: 6px; }
 .corner { list-style: none; padding: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .corner li, .seat-list button { display: flex; align-items: center; gap: 12px; background: #1d0b45; padding: 6px 10px; text-transform: uppercase; text-align: left; width: 100%; }
 .corner canvas, .seat-list canvas { width: 42px; image-rendering: pixelated; background: linear-gradient(#3b1a80, #b3145f); flex: none; }

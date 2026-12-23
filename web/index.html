@@ -33,7 +33,7 @@
       <button id="create" type="button" class="button hot">Crear sala</button>
       <div class="join">
         <label class="unseen" for="code">Código de sala</label>
-        <input id="code" name="code" maxlength="7" placeholder="CÓDIGO" spellcheck="false" autocapitalize="characters">
+        <input id="code" name="code" maxlength="300" placeholder="CÓDIGO" spellcheck="false" autocapitalize="characters">
         <button type="submit" class="button cool">Unirse</button>
       </div>
     </div>
@@ -54,8 +54,9 @@
 <section id="lobby" class="screen" hidden>
   <div class="panel narrow">
     <h2>Sala</h2>
-    <p id="room-code" class="room-code"></p>
-    <button id="share" type="button" class="button cool">Copiar invitación</button>
+    <button id="room-code" type="button" class="room-code" title="Copiar código"></button>
+    <button id="copy-code" type="button" class="button cool">Copiar código</button>
+    <button id="copy-link" type="button" class="link">Copiar link directo</button>
     <ol id="corner" class="corner"></ol>
     <button id="start" type="button" class="button hot">¡A jugar!</button>
     <p id="lobby-text" class="quiet"></p>

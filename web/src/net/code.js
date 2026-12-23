@@ -13,9 +13,9 @@ export function newCode(random = crypto.getRandomValues.bind(crypto)) {
   return code
 }
 
-/** Normalizes what a player typed. Returns '' when it cannot be a room code. */
+/** Normalizes what a player typed or pasted: a code or a whole invitation. Returns '' when there is no code in it. */
 export function parseCode(text) {
-  const code = String(text).toUpperCase().replace(/[\s-]/g, '')
+  const code = String(text).split('#').at(-1).toUpperCase().replace(/[\s-]/g, '')
   return code.length === CODE_LENGTH && [...code].every(c => ALPHABET.includes(c)) ? code : ''
 }
 

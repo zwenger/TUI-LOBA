@@ -25,3 +25,9 @@ test('invitation links carry the code', () => {
   assert.equal(codeFromLink(link), 'K7Q2M')
   assert.equal(codeFromLink('https://example.test/'), '')
 })
+
+test('a pasted invitation counts as its code', () => {
+  for (const pasted of ['https://example.test/loba/#K7Q2M', ' https://example.test/#k7q2m\n', 'Vení a jugar: https://example.test/loba/?x=1#K7Q2M'])
+    assert.equal(parseCode(pasted), 'K7Q2M', pasted)
+  for (const bad of ['https://example.test/loba/', 'https://example.test/loba/#', 'https://example.test/#K7Q']) assert.equal(parseCode(bad), '', bad)
+})

@@ -309,14 +309,19 @@ click('next', () => {
   else command({type: 'next_round'})
 })
 $('result').addEventListener('cancel', event => event.preventDefault())
-click('share', async () => {
-  const url = linkFor(room.code, location.href)
+async function copy(text, done) {
   try {
-    await navigator.clipboard.writeText(url)
-    toast('Invitación copiada. ¡Pasala!', 'talk')
+    await navigator.clipboard.writeText(text)
+    toast(done, 'talk')
   } catch {
-    toast(url, 'talk')
+    toast(text, 'talk') // no permission: at least it can be read
   }
+}
+for (const id of ['room-code', 'copy-code']) click(id, () => copy(room.code, `Código ${room.code} copiado. ¡Pasalo!`))
+click('copy-link', () => copy(linkFor(room.code, location.href), 'Link copiado: abre esta sala directo.'))
+// A pasted invitation turns into its code, so the player sees what was understood.
+$('code').addEventListener('input', () => {
+  if ($('code').value.includes('#')) $('code').value = parseCode($('code').value) || $('code').value
 })
 click('talk', () => {
   const open = $('side').hidden
