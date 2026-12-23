@@ -281,8 +281,10 @@ export class TableView {
       const danger = health < 0.3 && (this.still || Math.floor(time * 6) % 2)
       fill(Math.min(next, health), danger ? C.pink : health < 0.3 ? C.orange : C.yellow)
 
-      const [note, tone] = !player.connected ? ['SIN SEÑAL', C.orange] : few && left ? [left === 1 ? '¡ÚLTIMA!' : `¡QUEDAN ${left}!`, C.orange] : [`${player.total_score} PTS`, C.rose]
-      text(ctx, note, x, box.y + box.h - 8, 13, tone, 'left', w)
+      // The points, giving way for a moment to whatever needs attention.
+      const note = !player.connected ? 'SIN SEÑAL' : few && left === 1 ? '¡ÚLTIMA!' : ''
+      const noted = note && !this.still && time % 3 > 2
+      text(ctx, noted ? note : `${player.total_score} PTS`, x, box.y + box.h - 8, 13, noted ? C.orange : C.rose, 'left', w)
 
       // Cards left: what everyone watches, so it is the largest thing on the bar.
       const bx = box.x + box.w - badge.w - 6, by = box.y + 5

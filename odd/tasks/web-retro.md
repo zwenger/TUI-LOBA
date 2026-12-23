@@ -14,13 +14,13 @@ Branch: `feat/web-retro` · Delivery strategy: `ask-on-risk` · Tests: `go test 
 - **S7** "acepto trystero como unica excepcion": Trystero is the only third-party runtime code, vendored in the repo.
 - **S8** "los assets , la musica y todo el estilo en general tiene que ser ochentero, asi como el juego del mate que te pase", with the look of an arcade fighting game: "tiene que tener un aire a street fighter, no hace falta que sea una pelea porque cuando haya varios players no va a tener sentido". Original characters, stage, interface and music; nothing copied from an existing game.
 - **S9** "acordate que la loba se juega de a mucha gente". Every player is on stage at once (the engine allows 2 to 6). No duel layout.
+- **S10** "las cartas restantes de mis contrintantes tienen que ser mas visibles, apenas se las ve debajo de la vida y es un dato muy importante durante cada ronda."
+- **S11** "quiero que te fijes porque veo muy poco espacio en la mesa, que pasaria si hay muchas jugadas en mesa? entran todas y son visibles ?"
 
 Assumptions (not stated by the user):
 - The room creator's browser runs the server, as the host does today. Closing that tab ends the game.
 - UI copy is Spanish, matching the existing game.
 - No TURN server, so some networks cannot connect directly.
-- **S10** "las cartas restantes de mis contrintantes tienen que ser mas visibles, apenas se las ve debajo de la vida y es un dato muy importante durante cada ronda."
-- **S11** "quiero que te fijes porque veo muy poco espacio en la mesa, que pasaria si hay muchas jugadas en mesa? entran todas y son visibles ?"
 
 ## Tasks
 
@@ -55,3 +55,4 @@ Assumptions (not stated by the user):
 - **L15** (2026-12-23, verbatim): "me cierra ese nivel si, para los avatars de la seleccion de personaje: - hay que generar unas imagenes de avatar como en los juegos de pelea que se ve grande la cara y apenas parte del busto. llevemos las cartas al mismo estilo asi quede todo en sync. durante la partida quiero que chequees 2 cosas: - las cartas restantes de mis contrintantes tienen que ser mas visibles, apenas se las ve debajo de la vida y es un dato muy importante durante cada ronda. - quiero que te fijes porque veo muy poco espacio en la mesa, que pasaria si hay muchas jugadas en mesa? entran todas y son visibles ?" Added S10, S11, T10 and T11.
 - **L16** Cursor's usage limit was reached after the six character sheets, the she-wolf's portrait and the suits. The other five portraits are cut from their sheets; the title screen reuses the avenue, the card back uses her portrait, and the logo stays drawn by code.
 - **L17** Finding for S11: every meld always fitted, but with 6 players and 18 melds of 5 the cards were 36 px wide on a laptop and 20 px on a phone. Now 56 and 35: melds show only the top of each card and the characters step back as the table fills.
+- **L18** Native review of `abc52b2..b58fc5e` (resilience, reliability): approved and acknowledged, two warnings. Both fixed afterwards: the points stay on a bar with few cards left, and each image is asked for up to three times, 15 s each, before the page gives up (RED then GREEN in `web/tests/images.test.js`).

@@ -16,16 +16,31 @@ const FIT = 3
 
 const images = new Map()
 
-async function load(file) {
-  const image = new Image()
-  image.src = new URL(`../../assets/${file}`, import.meta.url).href
-  await image.decode()
-  images.set(file.split('.')[0], image)
+const ATTEMPTS = 3
+
+/** Downloads one image, trying again if it fails or takes more than `patience` ms. */
+async function load(file, {patience, pause}) {
+  const url = new URL(`../../assets/${file}`, import.meta.url).href
+  for (let attempt = 1; ; attempt++) {
+    const image = new Image()
+    image.src = attempt > 1 ? `${url}?${attempt}` : url // a new address, or the browser repeats the failure
+    let timer
+    const late = new Promise((_, reject) => (timer = setTimeout(reject, patience, new Error('too slow'))))
+    try {
+      await Promise.race([image.decode(), late])
+      return void images.set(file.split('.')[0], image)
+    } catch (error) {
+      if (attempt === ATTEMPTS) throw new Error(`could not load ${file}`, {cause: error})
+      await new Promise(resolve => setTimeout(resolve, pause * attempt))
+    } finally {
+      clearTimeout(timer)
+    }
+  }
 }
 
 /** Loads every image the game draws. */
-export const loadImages = () =>
-  Promise.all(['avenue.webp', 'suits.png', ...CAST.flatMap(id => [`${id}.png`, `${id}-face.png`, `${id}-mini.png`])].map(load))
+export const loadImages = ({patience = 15000, pause = 400} = {}) =>
+  Promise.all(['avenue.webp', 'suits.png', ...CAST.flatMap(id => [`${id}.png`, `${id}-face.png`, `${id}-mini.png`])].map(file => load(file, {patience, pause})))
 
 /** A loaded image by name: 'avenue', 'suits', 'tito-face'… */
 export const picture = name => images.get(name)
