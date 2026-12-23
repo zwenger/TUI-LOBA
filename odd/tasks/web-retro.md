@@ -68,3 +68,4 @@ Assumptions (not stated by the user):
 - **L20** The screenshot also showed a black notch over a rival's bar: the outline of the raised card bled into the sheet cell above. Cells are now 110 pixels tall.
 - **L21** The volume had to go after the compressor: before it, lowering the music by 30% would have been partly undone. With both volumes raised to 100 and a K.O. over the fastest song, peaks can pass full scale, about as before; at the default they do not.
 - **L22** Slice `b58fc5e..a8868f3` assessed medium, `review_due: false`. 45 web tests and the Go suite pass. Risk: none.
+- **L23** (2026-12-23, verbatim): "en el reverso de carta que usas para el mazo apenas se ve a la loba, se ve su pelo blanco y solo media cabeza. arregla eso y lo demas esta bien". The medallion is larger and holds the small portrait, whole head included. The rest of the deck is approved (S13). Risk: none.

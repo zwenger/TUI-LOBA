@@ -2,7 +2,7 @@
 // to read when only that part shows, and a framed picture: the pips, a character of
 // the game seen both ways up, or the she-wolf that gives the game its name.
 
-import {fighterBust, fighterFace} from './fighters.js'
+import {fighterFace} from './fighters.js'
 import {blocks, drawFigure, picture} from './images.js'
 import {COLORS as C, SUIT_COLORS, canvas, glyphs, plot, rect} from './pixels.js'
 
@@ -168,14 +168,14 @@ function back() {
   }, 0, 0, w, h, () => true)
   const cx = w / 2, cy = h / 2
   const ring = (r, color) => plot(art, color, Math.floor(cx - r), Math.floor(cy - r), r * 2 + 1, r * 2 + 1, (x, y) => (x - r) ** 2 + (y - r) ** 2 <= r * r + r)
-  ring(28, C.night)
-  ring(26, C.yellow)
-  ring(24, C.night)
-  const disc = canvas(47, 47)
-  plot(disc, rays(47, 47, '#ff4f9c', '#7a1fb0', 10), 0, 0, 47, 47, (x, y) => (x - 23) ** 2 + (y - 23) ** 2 <= 540)
+  ring(30, C.night)
+  ring(29, C.yellow)
+  ring(27, C.night)
+  const disc = canvas(53, 53)
+  plot(disc, rays(53, 53, '#ff4f9c', '#7a1fb0', 10), 0, 0, 53, 53, (x, y) => (x - 26) ** 2 + (y - 26) ** 2 <= 689)
   disc.globalCompositeOperation = 'source-atop'
-  disc.drawImage(fighterBust('loba'), -7, 1)
-  art.drawImage(disc.canvas, Math.round(cx - 23), Math.round(cy - 23))
+  disc.drawImage(fighterFace('loba'), 3, 7) // the whole head, down to the shoulders
+  art.drawImage(disc.canvas, Math.round(cx - 26), Math.round(cy - 26))
   plot(ctx, C.night, 4, 4, w + 2, h + 2, (x, y) => inCard(x, y, 0, w + 2, h + 2, 4))
   ctx.save()
   ctx.beginPath()
