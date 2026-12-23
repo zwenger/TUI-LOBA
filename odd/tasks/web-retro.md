@@ -12,6 +12,7 @@ Branch: `feat/web-retro` · Delivery strategy: `ask-on-risk` · Tests: `go test 
 - **S5** "Vamos a crear los assets 2d y webaudio, sin dependencias". Art and music are original and produced by code in this repo.
 - **S6** "evitar mas servicios": no service of our own. Rooms use WebRTC, introduced through public relays.
 - **S7** "acepto trystero como unica excepcion": Trystero is the only third-party runtime code, vendored in the repo.
+- **S8** "los assets , la musica y todo el estilo en general tiene que ser ochentero, asi como el juego del mate que te pase. La partida tiene que dar la sensacion de estar en una pelea de streefighter pero jugando a la loba". Fighting-game feel with original fighters, stage, interface and music; nothing copied from an existing game.
 
 Assumptions (not stated by the user):
 - The room creator's browser runs the server, as the host does today. Closing that tab ends the game.
@@ -20,12 +21,13 @@ Assumptions (not stated by the user):
 
 ## Tasks
 
-- [ ] **T1** Server: lobby IDs stay unique after someone leaves (S4) · inline
-- [ ] **T2** Go bridge plus WASM entry point (S1, S6) · inline
-- [ ] **T3** Rooms: transport interface, Trystero and local transports, sessions (S4, S6, S7) · inline
-- [ ] **T4** 80s art and table rendering (S3, S5) · inline
-- [ ] **T5** Original music and effects with WebAudio (S3, S5) · inline
-- [ ] **T6** Screens and full game flow (S3, S4) · inline
+- [x] **T1** Server: lobby IDs stay unique after someone leaves (S4) · inline · `5338b9a` · RED: the third player never got a state; GREEN: `go test -race ./...`
+- [x] **T2** Go bridge plus WASM entry point (S1, S6) · inline · `0b3e3ed` · 20 runs with the race detector
+- [x] **T3** Rooms: transport interface, Trystero and local transports, sessions (S4, S6, S7) · inline · `aaeb795` · two isolated Chrome browsers met through public relays in under 1 s
+- [ ] **T4** 80s art, arcade font, fighters, stage and table (S3, S5, S8) · inline
+- [ ] **T8** Players choose a fighter: optional `avatar` in the protocol (S8) · inline
+- [ ] **T5** Original music and effects with WebAudio (S3, S5, S8) · inline
+- [ ] **T6** Screens and full game flow (S3, S4, S8) · inline
 - [ ] **T7** Pages workflow, CI and docs (S2) · inline · high-risk item 5
 
 ## Log
@@ -36,3 +38,5 @@ Assumptions (not stated by the user):
 - **L4** Spike: `internal/server` compiled to WASM unchanged and played a turn in Node (1.1 MB gzip).
 - **L5** Finding: `registerPlayer` builds IDs from `len(lobby)+1`, so an ID can repeat after a lobby member leaves. Browser guests refresh often, so T1 fixes it first.
 - **L6** Forecast: well above 400 authored lines. Slices are the task commits; chain strategy is asked only when publishing.
+- **L7** (2026-12-23, verbatim): "escucha los assets , la musica y todo el estilo en general tiene que ser ochentero, asi como el juego del mate que te pase. La partida tiene que dar la sensacion de estar en una pelea de streefighter pero jugando a la loba / si tenes que revisar algo con la review nativa, hacelo. no voy a estar atento en la pc por 1 hora asi Que no te detengas por preguntas simples"
+- **L8** Mapping chosen for S8: points up to 101 are the health bar (over 101 is a K.O.), a pierna is a kick, an escalera is a rising punch, plays in one turn are a combo, and the stock count is the clock. Added S8 and T8; T4 to T6 widened.

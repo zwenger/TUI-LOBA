@@ -32,6 +32,7 @@ type Server struct {
 	hostName string
 	version      string   // server binary version, set via New
 	publicAddr   string   // bore.pub public address, empty when --public is not used
+	avatars       map[string]string // chosen characters by player ID
 	pendingEvents []string // events to flush into the game once it starts
 }
 
@@ -63,6 +64,7 @@ func New(port, hostName string) *Server {
 	return &Server{
 		clients:  make(map[string]*client),
 		pending:  make(map[string]*pending),
+		avatars:  make(map[string]string),
 		port:     port,
 		hostName: hostName,
 	}
@@ -193,6 +195,11 @@ func (s *Server) handleConn(conn net.Conn) {
 		return
 	}
 	playerID = pid // assign to the outer var so the panic recover can clean up
+	if cmd.Avatar != "" && len(cmd.Avatar) <= maxAvatarLen {
+		s.mu.Lock()
+		s.avatars[playerID] = cmd.Avatar
+		s.mu.Unlock()
+	}
 
 	log.Printf("[server] %s joined as %s", conn.RemoteAddr(), name)
 
@@ -538,6 +545,7 @@ func (s *Server) markDisconnected(playerID string) {
 			cl.connected = false
 			close(cl.send)
 			delete(s.clients, playerID)
+			delete(s.avatars, playerID)
 		}
 
 		// Broadcast the updated lobby to remaining players.
@@ -752,14 +760,19 @@ func (s *Server) broadcastLobby() {
 }
 
 func (s *Server) broadcastLobbyLocked() {
-	var names []string
+	var names, avatars []string
 	for _, e := range s.lobby {
 		if e.connected {
 			names = append(names, e.name)
+			avatars = append(avatars, s.avatars[e.id])
 		}
+	}
+	if len(s.avatars) == 0 {
+		avatars = nil
 	}
 	ls := protocol.LobbyState{
 		Players:    names,
+		Avatars:    avatars,
 		HostID:     s.hostID,
 		PublicAddr: s.publicAddr,
 	}
@@ -782,12 +795,18 @@ func (s *Server) broadcastStateLocked() {
 			continue
 		}
 		snap := buildSnapshot(s.game, id)
+		for i := range snap.Players {
+			snap.Players[i].Avatar = s.avatars[snap.Players[i].ID]
+		}
 		_ = s.enqueueEnvelope(cl, protocol.EvtState, snap)
 	}
 }
 
 // maxChatTextLen caps a single chat message (in bytes) to keep envelopes sane.
 const maxChatTextLen = 4000
+
+// maxAvatarLen caps a character name, which is echoed to every player.
+const maxAvatarLen = 24
 
 func (s *Server) broadcastChatLocked(senderID, text string) {
 	text = strings.TrimRight(text, " \n")

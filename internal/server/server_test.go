@@ -540,6 +540,46 @@ func TestLobbyIDsStayUniqueAfterLeave(t *testing.T) {
 	}
 }
 
+// TestAvatarsReachEveryone: the character a player picks when joining is shown
+// to the whole table, in the lobby and during the game.
+func TestAvatarsReachEveryone(t *testing.T) {
+	_, addr := startServer(t)
+	join := func(name, avatar string) (net.Conn, *bufio.Reader) {
+		conn, err := net.DialTimeout("tcp", addr, 3*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := protocol.WriteJSON(conn, protocol.Command{Type: protocol.CmdJoin, Name: name, Avatar: avatar}); err != nil {
+			t.Fatal(err)
+		}
+		return conn, bufio.NewReader(conn)
+	}
+	ana, anaR := join("ana", "")
+	defer ana.Close()
+	if lobby := drainUntilLobby(t, anaR); lobby.Avatars != nil {
+		t.Errorf("avatars = %q before anyone chose one, want none", lobby.Avatars)
+	}
+	beto, betoR := join("beto", "roxy")
+	defer beto.Close()
+	if lobby := drainUntilLobby(t, betoR); strings.Join(lobby.Avatars, ",") != ",roxy" {
+		t.Errorf("lobby avatars = %q", lobby.Avatars)
+	}
+	caro, caroR := join("caro", strings.Repeat("x", maxAvatarLen+1))
+	defer caro.Close()
+	if lobby := drainUntilLobby(t, caroR); strings.Join(lobby.Avatars, ",") != ",roxy," {
+		t.Errorf("an oversized avatar must be ignored, got %q", lobby.Avatars)
+	}
+
+	if err := protocol.WriteJSON(ana, protocol.Command{Type: protocol.CmdStart}); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range drainUntilState(t, anaR).Players {
+		if want := map[string]string{"beto": "roxy"}[p.Name]; p.Avatar != want {
+			t.Errorf("%s has avatar %q, want %q", p.Name, p.Avatar, want)
+		}
+	}
+}
+
 // waitLobby reads lobby updates until one lists exactly n players.
 func waitLobby(t *testing.T, r *bufio.Reader, n int) {
 	t.Helper()
