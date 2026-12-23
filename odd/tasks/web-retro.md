@@ -29,7 +29,7 @@ Assumptions (not stated by the user):
 - [x] **T8** Players choose a character: optional `avatar` in the protocol (S8) · inline · `e3543ac` · `TestAvatarsReachEveryone`
 - [x] **T5** Original music and effects with WebAudio (S3, S5, S8) · inline · `21b1228` · rendered offline: every song peaks between 0.78 and 0.87, no broken samples
 - [x] **T6** Screens and full game flow (S3, S4, S8, S9) · inline · `8c10db6` · three isolated browsers through public relays: join, chat, reload and reclaim a seat, leave, host gone
-- [ ] **T7** Pages workflow, CI and docs (S2) · inline · high-risk item 5 · written and tested locally under a subfolder; native review pending
+- [x] **T7** Pages workflow, CI and docs (S2) · inline · high-risk item 5 · tested locally under a subfolder; native review of `8c10db6..abc52b2` approved with no findings. The first real deployment waits for the user's push and Pages setting
 - [ ] **T9** Replace the code-drawn art with generated images (S5, S8) · waiting for the user to choose the generator
 
 ## Log
