@@ -31,6 +31,7 @@ export class TableView {
     canvas.addEventListener('pointermove', e => this.pointerMove(e))
     canvas.addEventListener('pointerup', e => this.pointerUp(e))
     canvas.addEventListener('pointercancel', () => this.dropDrag())
+    canvas.addEventListener('pointerleave', () => (this.hover = null))
   }
 
   reset() {
@@ -42,6 +43,7 @@ export class TableView {
     this.selected = new Set()
     this.cursor = -1
     this.drag = null
+    this.hover = null // the card under the mouse: {uid, x}
     this.serial = 0
     this.health = new Map() // what each bar shows, on its way to the real value
     this.stage.reset()
@@ -214,9 +216,15 @@ export class TableView {
       s.w += (w - s.w) * pull
     }
     for (const [id, s] of this.sprites) {
-      if (this.drag?.moved && id === `h${this.drag.uid}`) {
-        Object.assign(s, {x: this.drag.x - s.w / 2, y: this.drag.y - s.w * 0.7})
-      } else step(s, s.tx, s.ty, s.tw)
+      const held = this.drag?.moved && id === `h${this.drag.uid}`, before = s.x
+      if (held) Object.assign(s, {x: this.drag.x - s.w / 2, y: this.drag.y - s.w * 0.7})
+      else step(s, s.tx, s.ty, s.tw)
+      if (this.still || id[0] !== 'h') continue
+      // A card in the hand comes forward under the mouse and swings when it is dragged.
+      const over = this.hover && id === `h${this.hover.uid}`
+      const swing = held ? (s.x - before) * 0.03 : over ? ((this.hover.x - s.x) / s.w - 0.5) * 0.12 : 0
+      s.lift = (s.lift ?? 0) + ((held || over ? 1 : 0) - (s.lift ?? 0)) * pull
+      s.tilt = (s.tilt ?? 0) + (Math.max(-0.3, Math.min(0.3, swing)) - (s.tilt ?? 0)) * pull
     }
     for (const g of this.ghosts) step(g, g.to.x, g.to.y, g.to.w)
     this.ghosts = this.ghosts.filter(g => g.delay > 0 || Math.hypot(g.x - g.to.x, g.y - g.to.y) > 6)
@@ -288,7 +296,7 @@ export class TableView {
 
       // Cards left: what everyone watches, so it is the largest thing on the bar.
       const bx = box.x + box.w - badge.w - 6, by = box.y + 5
-      card(ctx, cardBack(), bx, by, badge.w, false)
+      card(ctx, cardBack(), bx, by, badge.w, 0)
       const alarm = few && (this.still || Math.floor(time * 4) % 2)
       ctx.fillStyle = alarm ? 'rgba(255, 30, 100, .88)' : 'rgba(12, 4, 30, .66)'
       ctx.fillRect(bx, by, badge.w, badge.h)
@@ -329,7 +337,7 @@ export class TableView {
       text(ctx, `${m + 1} ${meld.owner_name.toUpperCase()}`, p.x, p.y - 6, Math.max(11, Math.min(14, p.card * 0.18)), mine ? C.yellow : C.rose, 'left', p.w)
       meld.cards.forEach((_, i, cards) => {
         const s = this.sprites.get(meldId(m, cards, i))
-        if (s && s.delay <= 0) card(ctx, cardImage(s.card), s.x, s.y, s.w, true, this.places.show)
+        if (s && s.delay <= 0) card(ctx, cardImage(s.card), s.x, s.y, s.w, 1, this.places.show)
       })
       if (target) glow(ctx, p, C.cyan, this.still ? 1 : 0.55 + Math.sin(time * 5) * 0.35)
     })
@@ -340,14 +348,24 @@ export class TableView {
     const paint = (entry, i) => {
       const s = this.sprites.get(`h${entry.uid}`)
       if (!s || s.delay > 0) return
-      card(ctx, cardImage(entry.card), s.x, s.y, s.w)
-      const box = {x: s.x, y: s.y, w: s.w, h: (s.w * 68) / 48}
+      const {w, lift = 0, tilt = 0} = s, h = (w * 68) / 48
+      // The hand opens like a fan and breathes; the held card leaves it.
+      const side = (s.x + w / 2) / (this.view.w / 2) - 1, open = 1 - lift, sway = this.still ? 0 : open
+      const y = s.y + side * side * 9 * open - lift * 9 + Math.sin(time * 1.7 + i * 0.8) * 1.5 * sway
+      ctx.save()
+      ctx.translate(s.x + w / 2, y + h / 2)
+      ctx.rotate(side * 0.055 * open + tilt + Math.sin(time * 1.2 + i * 0.9) * 0.008 * sway)
+      ctx.scale(1 + lift * 0.07, 1 + lift * 0.07)
+      const box = {x: -w / 2, y: -h / 2, w, h}
+      card(ctx, cardImage(entry.card), box.x, box.y, w, 1 + lift * 2)
+      if (!entry.card.rank && !this.still) glint(ctx, box, (time * 0.45 + i * 0.17) % 1.6)
       if (this.selected.has(entry.uid)) glow(ctx, box, C.cyan, 1)
       else if (picked === cardKey(entry.card)) glow(ctx, box, C.yellow, this.still ? 1 : 0.6 + Math.sin(time * 6) * 0.4)
       if (i === this.cursor) {
         ctx.fillStyle = C.yellow
         ctx.fillRect(box.x + box.w * 0.2, box.y + box.h + 5, box.w * 0.6, 4)
       }
+      ctx.restore()
     }
     const held = this.drag?.moved ? this.drag.uid : null
     this.hand.entries.forEach((e, i) => e.uid !== held && paint(e, i))
@@ -450,7 +468,10 @@ export class TableView {
     if (!this.state) return
     const point = this.at(event)
     if (!this.drag) {
-      if (event.pointerType === 'mouse') this.canvas.style.cursor = this.hit(point).kind === 'none' ? '' : 'pointer'
+      if (event.pointerType !== 'mouse') return
+      const target = this.hit(point)
+      this.canvas.style.cursor = target.kind === 'none' ? '' : 'pointer'
+      this.hover = target.kind === 'hand' ? {uid: target.entry.uid, x: point.x} : null
       return
     }
     Object.assign(this.drag, point)
@@ -499,12 +520,15 @@ function meldId(meld, cards, i) {
   return `m${meld}:${key}:${copy}`
 }
 
-/** `show` is how much of the card is seen, from the top. */
-function card(ctx, image, x, y, w, shadow = true, show = 1) {
+const CORNER = 0.085 // of the width of a card
+
+/** `height` over the table, for the shadow; `show` is how much of the card is seen, from the top. */
+function card(ctx, image, x, y, w, height = 1, show = 1) {
   const h = ((w * 68) / 48) * show
-  if (shadow) {
-    ctx.fillStyle = 'rgba(6, 0, 24, .45)'
-    ctx.fillRect(x + 3, y + 5, w, h - 2)
+  if (height) {
+    ctx.fillStyle = height > 1.5 ? 'rgba(6, 0, 24, .34)' : 'rgba(6, 0, 24, .45)'
+    rounded(ctx, x + 3 * height, y + 5 * height, w, h - 2, w * CORNER)
+    ctx.fill()
   }
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(image, 0, 0, image.width, image.height * show, x, y, w, h)
@@ -512,6 +536,31 @@ function card(ctx, image, x, y, w, shadow = true, show = 1) {
     ctx.fillStyle = '#12062b'
     ctx.fillRect(x, y + h - 1.5, w, 1.5)
   }
+}
+
+function rounded(ctx, x, y, w, h, radius) {
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, radius)
+}
+
+/** Two bands of light crossing a card; `at` goes from 0 to 1 and then rests. */
+function glint(ctx, {x, y, w, h}, at) {
+  if (at > 1) return
+  ctx.save()
+  rounded(ctx, x, y, w, h, w * CORNER)
+  ctx.clip()
+  ctx.globalCompositeOperation = 'overlay'
+  ctx.fillStyle = 'rgba(255, 255, 255, .5)'
+  const left = x - w * 0.8 + at * w * 2.4
+  for (const [offset, width] of [[0, w * 0.26], [w * 0.36, w * 0.09]]) {
+    ctx.beginPath()
+    ctx.moveTo(left + offset + h * 0.3, y)
+    ctx.lineTo(left + offset + h * 0.3 + width, y)
+    ctx.lineTo(left + offset + width, y + h)
+    ctx.lineTo(left + offset, y + h)
+    ctx.fill()
+  }
+  ctx.restore()
 }
 
 /** Large text centered on a point, with a dark outline. */
@@ -535,7 +584,8 @@ function glow(ctx, {x, y, w, h}, color, strength) {
   ctx.lineWidth = 3
   ctx.shadowColor = color
   ctx.shadowBlur = 14
-  ctx.strokeRect(x - 3, y - 3, w + 6, h + 6)
+  rounded(ctx, x - 3, y - 3, w + 6, h + 6, 9)
+  ctx.stroke()
   ctx.restore()
 }
 

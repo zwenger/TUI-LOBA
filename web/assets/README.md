@@ -7,10 +7,10 @@ to real pixels. Nothing was copied from another game.
 | Files | What they are |
 |---|---|
 | `avenue.webp` | The stage: a Buenos Aires avenue at dusk, 1280 × 720 |
-| `loba.png`, `tito.png`, `roxy.png`, `rey.png`, `punki.png`, `turbo.png` | Eight poses each, in 4 × 2 cells of 106 × 105 pixels. A standing character is 84 pixels tall with the feet on row 95 |
+| `loba.png`, `tito.png`, `roxy.png`, `rey.png`, `punki.png`, `turbo.png` | Eight poses each, in 4 × 2 cells of 106 × 110 pixels. A standing character is 84 pixels tall with the feet on row 100 |
 | `*-face.png` | Portraits, 64 × 64: character choice and introduction |
 | `*-mini.png` | Portraits, 46 × 46: health bars, lists, court cards, jokers and card backs |
-| `suits.png` | Spade, heart, diamond, club: 28 pixels wide on top, 14 below |
+| `suits.png` | Spade, heart, diamond, club, in columns of 38 pixels; three sizes from the top: 38 (aces), 16 (pips) and 14 (card index) |
 
 Pose order: idle, breathe, throw, slam, raise, hit, win, defeated. Characters face right.
 

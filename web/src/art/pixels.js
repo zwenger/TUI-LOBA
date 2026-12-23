@@ -31,9 +31,9 @@ export function plot(ctx, color, x0, y0, w, h, inside) {
 }
 
 const GLYPHS = {
-  A: '01110 11011 11011 11111 11011 11011 11011', 2: '11110 00011 00011 01110 11000 11000 11111',
-  3: '11110 00011 00011 01110 00011 00011 11110', 4: '11011 11011 11011 11111 00011 00011 00011',
-  5: '11111 11000 11000 11110 00011 00011 11110', 6: '01110 11000 11000 11110 11011 11011 01110',
+  A: '01110 11011 11011 11111 11011 11011 11011', 2: '01110 11011 00011 00110 01100 11000 11111',
+  3: '01110 11011 00011 00110 00011 11011 01110', 4: '11011 11011 11011 11111 00011 00011 00011',
+  5: '11111 11000 11110 00011 00011 11011 01110', 6: '01110 11000 11000 11110 11011 11011 01110',
   7: '11111 00011 00011 00110 01100 01100 01100', 8: '01110 11011 11011 01110 11011 11011 01110',
   9: '01110 11011 11011 01111 00011 00011 01110', 0: '01110 11011 11011 11011 11011 11011 01110',
   1: '011 111 011 011 011 011 011', J: '00111 00011 00011 00011 11011 11011 01110',
@@ -54,12 +54,13 @@ function double(rows) {
   })
 }
 
-/** Writes card ranks, `size` (1 or an even number) times larger than the bitmaps. */
+/** Writes card ranks `size` times larger than the bitmaps; even sizes get rounded corners. */
 export function glyphs(ctx, text, x, y, color, size = 1) {
   for (const char of text) {
     let rows = GLYPHS[char].split(' ').map(row => [...row].map(Number))
-    if (size > 1) rows = double(rows)
-    const unit = Math.max(1, size / 2)
+    const smooth = size % 2 === 0
+    if (smooth) rows = double(rows)
+    const unit = smooth ? size / 2 : size
     rows.forEach((row, j) => row.forEach((bit, i) => bit && rect(ctx, color, x + i * unit, y + j * unit, unit, unit)))
     x += rows[0].length * unit + (text.length > 1 ? 2 : size)
   }

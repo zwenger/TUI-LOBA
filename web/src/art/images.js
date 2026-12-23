@@ -8,9 +8,9 @@ const CAST = ['loba', 'tito', 'roxy', 'rey', 'punki', 'turbo']
 const POSES = ['idle', 'breathe', 'punch', 'kick', 'rise', 'hit', 'win', 'ko']
 const COLUMNS = 4
 const CELL_W = 106
-const CELL_H = 105
-const FLOOR = 95 // where the feet touch the ground inside a cell
-const WAIST = 58 // breathing moves what is above this row
+const CELL_H = 110
+const FLOOR = 100 // where the feet touch the ground inside a cell
+const WAIST = 63 // breathing moves what is above this row
 const TALL = 84 // height of a standing character
 const FIT = 3
 
@@ -50,9 +50,9 @@ export function drawPose(ctx, id, pose, x, floor, tall, flip = false) {
   const at = Math.max(0, POSES.indexOf(pose === 'power' ? 'kick' : pose === 'breathe' ? 'idle' : pose))
   const left = (at % COLUMNS) * CELL_W, top = Math.floor(at / COLUMNS) * CELL_H
   const {a: scale, e, f} = ctx.getTransform()
-  // Whole steps give even squares. Where they miss the size by much, a copy enlarged
+  // Whole steps give even squares. Where they do not fit or fall short, a copy enlarged
   // beforehand is fitted instead, which keeps the edges almost as sharp.
-  const exact = (tall * scale) / TALL, whole = Math.floor(exact * 1.12), even = whole >= exact * 0.88
+  const exact = (tall * scale) / TALL, whole = Math.floor(exact), even = whole >= exact * 0.88
   const zoom = even ? whole : exact, sheet = even ? images.get(id) : enlarged(id), k = even ? 1 : FIT
   ctx.save()
   // Straight to the screen's own pixels, so every pixel of the art is an even square.
@@ -68,6 +68,9 @@ const enlarged = id => {
   if (!images.has(`${id}:large`)) images.set(`${id}:large`, blocks(images.get(id), FIT))
   return images.get(`${id}:large`)
 }
+
+/** The first pose of a character, drawn on another canvas in its own pixels. */
+export const drawFigure = (ctx, id, x, floor) => ctx.drawImage(images.get(id), 0, 0, CELL_W, CELL_H, x - CELL_W / 2, floor - FLOOR, CELL_W, CELL_H)
 
 /** An image enlarged with hard edges, so it still looks crisp at any size. */
 export function blocks(source, zoom) {
