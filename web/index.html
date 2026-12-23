@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss:; base-uri 'none'; form-action 'none'">
+<title>LOBA · Cartas arcade</title>
+<meta name="description" content="La loba de siempre, con toda la mesa y en los 80. Creá una sala, pasá el código y jugá con amigos desde el navegador.">
+<meta name="theme-color" content="#12062b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="Mesa de juego" role="img"></canvas>
+<div class="crt" aria-hidden="true"></div>
+<p id="live" class="unseen" aria-live="polite"></p>
+<noscript><p class="notice">Para jugar hace falta JavaScript.</p></noscript>
+
+<main id="home" class="screen">
+  <h1 class="unseen">Loba</h1>
+  <canvas id="logo" class="logo" aria-hidden="true"></canvas>
+  <p class="tagline">De 2 a 6 jugadores</p>
+  <form id="enter" class="panel" autocomplete="off">
+    <fieldset class="fighters">
+      <legend>Elegí tu personaje</legend>
+      <div id="roster" class="roster"></div>
+      <p id="fighter-name" class="fighter-name"></p>
+    </fieldset>
+    <label class="field">Tu nombre
+      <input id="name" name="name" maxlength="12" required spellcheck="false" autocapitalize="characters">
+    </label>
+    <div class="choices">
+      <button id="create" type="button" class="button hot">Crear sala</button>
+      <div class="join">
+        <label class="unseen" for="code">Código de sala</label>
+        <input id="code" name="code" maxlength="7" placeholder="CÓDIGO" spellcheck="false" autocapitalize="characters">
+        <button type="submit" class="button cool">Unirse</button>
+      </div>
+    </div>
+    <p id="notice" class="notice" role="alert"></p>
+  </form>
+  <nav class="links"><button type="button" class="link" data-open="help">Cómo se juega</button></nav>
+</main>
+
+<section id="waiting" class="screen" hidden>
+  <div class="panel narrow">
+    <h2 id="waiting-title">Buscando la sala</h2>
+    <p id="waiting-text"></p>
+    <div class="loader" aria-hidden="true"></div>
+    <button type="button" class="button" data-leave>Cancelar</button>
+  </div>
+</section>
+
+<section id="lobby" class="screen" hidden>
+  <div class="panel narrow">
+    <h2>Sala</h2>
+    <p id="room-code" class="room-code"></p>
+    <button id="share" type="button" class="button cool">Copiar invitación</button>
+    <ol id="corner" class="corner"></ol>
+    <button id="start" type="button" class="button hot">¡A jugar!</button>
+    <p id="lobby-text" class="quiet"></p>
+    <button type="button" class="link" data-leave>Salir de la sala</button>
+  </div>
+</section>
+
+<section id="seats" class="screen" hidden>
+  <div class="panel narrow">
+    <h2>La partida ya empezó</h2>
+    <p>Elegí tu lugar para volver a la partida.</p>
+    <div id="seat-list" class="seat-list"></div>
+    <button type="button" class="link" data-leave>Salir</button>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <header class="top">
+    <strong id="where"></strong>
+    <span class="spacer"></span>
+    <button type="button" data-open="scores">Puntos</button>
+    <button type="button" id="talk" aria-expanded="false" aria-controls="side">Chat</button>
+    <button type="button" data-open="help" aria-label="Cómo se juega">?</button>
+    <button type="button" id="quit">Salir</button>
+  </header>
+  <footer class="actions">
+    <button id="sort" type="button" class="button">Ordenar</button>
+    <button id="meld" type="button" class="button hot">Bajar</button>
+    <button id="discard" type="button" class="button cool">Descartar</button>
+  </footer>
+</div>
+
+<aside id="side" class="side" hidden>
+  <h2>Relato</h2>
+  <ol id="log" class="log"></ol>
+  <h2>Chat</h2>
+  <ol id="chat" class="log chat"></ol>
+  <form id="say" autocomplete="off">
+    <label class="unseen" for="words">Mensaje</label>
+    <input id="words" maxlength="200" placeholder="Escribí algo">
+    <button class="button cool">Enviar</button>
+  </form>
+</aside>
+
+<div id="sound" class="sound">
+  <button type="button" id="music" aria-pressed="true" aria-label="Música">♪</button>
+  <button type="button" id="effects" aria-pressed="true" aria-label="Efectos de sonido">FX</button>
+</div>
+<p id="toast" class="toast" role="status"></p>
+<p id="lost" class="lost" hidden>Se cortó la señal con el anfitrión. Reintentando…</p>
+
+<dialog id="result">
+  <h2 id="result-title"></h2>
+  <p id="result-quote" class="quote"></p>
+  <ol id="result-list" class="result-list"></ol>
+  <button id="next" type="button" class="button hot">Siguiente ronda</button>
+</dialog>
+
+<dialog id="scores">
+  <h2>Puntos</h2>
+  <div id="score-table" class="table"></div>
+  <p class="quiet">Si pasás los 101 puntos, quedás K.O. y termina la partida. Gana quien tenga menos.</p>
+  <form method="dialog"><button class="button">Cerrar</button></form>
+</dialog>
+
+<dialog id="leave">
+  <h2>¿Salir de la partida?</h2>
+  <p id="leave-text"></p>
+  <form method="dialog" class="row"><button class="button">Me quedo</button><button class="button hot" value="yes">Salir</button></form>
+</dialog>
+
+<dialog id="help">
+  <h2>Cómo se juega</h2>
+  <div class="help">
+    <p><b>Objetivo.</b> Quedate sin cartas. Las que te queden en la mano te suman puntos y te bajan la barra. Cuando alguien pasa los <b>101</b>, queda K.O. y termina la partida. Gana quien tenga menos puntos.</p>
+    <p><b>En tu turno:</b></p>
+    <ol>
+      <li><b>Robá</b> una carta del mazo, o la del pozo si la bajás en ese mismo turno con cartas de tu mano.</li>
+      <li><b>Bajá</b> los juegos que tengas. Varias jugadas en un turno hacen un combo.</li>
+      <li><b>Agregá</b> cartas a cualquier juego de la mesa, si ya bajaste uno en la ronda.</li>
+      <li><b>Descartá</b> una carta para terminar.</li>
+    </ol>
+    <p><b>Pierna:</b> tres cartas del mismo valor y distinto palo, sin comodín.</p>
+    <p><b>Escalera:</b> tres o más cartas seguidas del mismo palo, con un comodín como máximo.</p>
+    <p><b>De mano:</b> si bajás todo en un solo turno, restás 10 puntos.</p>
+    <p><b>Puntos en contra:</b> comodín 25, as 15, 10, J, Q y K valen 10, y el resto su número.</p>
+    <p><b>Controles.</b> Tocá cartas para elegirlas. Arrastralas para ordenar la mano, descartar o agregar. Con teclado: <kbd>R</kbd> roba, <kbd>P</kbd> toma del pozo, <kbd>←</kbd> <kbd>→</kbd> y <kbd>Espacio</kbd> eligen, <kbd>B</kbd> baja, <kbd>D</kbd> descarta, <kbd>1</kbd> a <kbd>9</kbd> agrega a un juego y <kbd>O</kbd> ordena.</p>
+  </div>
+  <form method="dialog"><button class="button">Cerrar</button></form>
+</dialog>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

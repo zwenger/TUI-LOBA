@@ -15,7 +15,7 @@ const FIND_HOST_MS = 30_000
  * Creates a room and plays in it.
  * on: {event(type, payload), closed()}
  */
-export function hostRoom({code, name, connect, createRoom, on}) {
+export function hostRoom({code, name, avatar, connect, createRoom, on}) {
   let transport
   let closed = false
 
@@ -35,7 +35,7 @@ export function hostRoom({code, name, connect, createRoom, on}) {
   // The first player to join owns the room, so take the seat before letting
   // anyone else in.
   room.open(ME)
-  room.receive(ME, JSON.stringify({type: 'join', name}))
+  room.receive(ME, JSON.stringify({type: 'join', name, avatar}))
 
   transport = connect(code, {
     peerJoined: peer => transport.send(peer, {k: 'host'}),
@@ -62,7 +62,7 @@ export function hostRoom({code, name, connect, createRoom, on}) {
  * Joins someone else's room.
  * on: {event(type, payload), closed(), found(), lost(), missing(reason)}
  */
-export function joinRoom({code, name, connect, on, findHostMs = FIND_HOST_MS}) {
+export function joinRoom({code, name, avatar, connect, on, findHostMs = FIND_HOST_MS}) {
   let host = null // set once: nobody else can take over the room later
   let online = false
   let reason = 'not-found'
@@ -83,7 +83,7 @@ export function joinRoom({code, name, connect, on, findHostMs = FIND_HOST_MS}) {
         online = true
         on.found()
         transport.send(host, {k: 'open'})
-        send({type: 'join', name})
+        send({type: 'join', name, avatar})
       } else if (peer !== host) {
         return
       } else if (message?.k === 'line') {

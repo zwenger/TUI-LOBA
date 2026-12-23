@@ -20,6 +20,7 @@ web-serve: web
 
 ## Run the web tests (needs Node 22 or newer; no packages to install).
 web-test: web
+	@for file in web/src/*.js web/src/*/*.js; do node --check $$file || exit 1; done
 	node --test --test-timeout=60000 web/tests/*.test.js
 
 ## Run all tests (with the race detector, as CI does).
