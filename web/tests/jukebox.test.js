@@ -12,8 +12,8 @@ function jukebox(saved) {
   return {box, calls, saved: () => JSON.parse(store.get('loba.audio'))}
 }
 
-test('both volumes start 30% below the full level', () => {
-  assert.deepEqual(jukebox().box.levels, {music: 0.7, effects: 0.7})
+test('the music starts quiet, behind the effects', () => {
+  assert.deepEqual(jukebox().box.levels, {music: 0.15, effects: 0.7})
 })
 
 test('moving a volume changes the sound at once and is remembered', () => {
@@ -34,9 +34,10 @@ test('effects play unless their volume is zero', () => {
 
 test('the switches saved by earlier versions become volumes', () => {
   assert.deepEqual(jukebox('{"music":false,"effects":true}').box.levels, {music: 0, effects: 0.7})
+  assert.deepEqual(jukebox('{"music":true,"effects":false}').box.levels, {music: 0.15, effects: 0})
 })
 
-test('damaged settings fall back to the usual level', () => {
-  for (const bad of ['nonsense', 'null', '7', '{"music":"loud","effects":null}']) assert.deepEqual(jukebox(bad).box.levels, {music: 0.7, effects: 0.7}, bad)
+test('damaged settings fall back to the usual levels', () => {
+  for (const bad of ['nonsense', 'null', '7', '{"music":"loud","effects":null}']) assert.deepEqual(jukebox(bad).box.levels, {music: 0.15, effects: 0.7}, bad)
   assert.deepEqual(jukebox('{"music":9,"effects":-1}').box.levels, {music: 1, effects: 0})
 })
