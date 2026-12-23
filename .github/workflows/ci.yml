@@ -39,6 +39,28 @@ jobs:
       - name: Test
         run: go test -race ./...
 
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Vet for the browser
+        run: GOOS=js GOARCH=wasm go vet ./cmd/lobaweb
+
+      - name: Build and test
+        run: make web-test
+
   lint:
     runs-on: ubuntu-latest
     steps:

@@ -28,6 +28,27 @@ from your working tree on every run:
 ./play.sh join localhost:7777 --name Two  # join from another terminal
 ```
 
+### Web version
+
+`web/` is a static site: plain ES modules, a canvas, and the Go server compiled to
+WebAssembly (`cmd/lobaweb`, over `internal/bridge`). It has no npm packages and no build
+step besides the WebAssembly file.
+
+```sh
+make web-serve   # http://localhost:8080; add ?net=local to play between tabs
+make web-test    # needs Node 22 or newer
+```
+
+| Path | What it does |
+|---|---|
+| `web/src/net/` | Rooms: codes, sessions, and the two transports (WebRTC and local tabs) |
+| `web/src/table/` | The table: what changed, where things go, the show, and input |
+| `web/src/art/` | Everything visible, drawn by code. `sculpt.js` shades vector shapes into pixel art |
+| `web/src/audio/` | Songs as text, and the synthesizer that plays them |
+| `web/vendor/` | Trystero, the only third-party code. See its README to update it |
+
+Pushing to `main` publishes the site through `.github/workflows/pages.yml`.
+
 ## Before you open a pull request
 
 Run `make check` and make sure it passes. CI runs the same steps on every PR:
@@ -36,6 +57,7 @@ Run `make check` and make sure it passes. CI runs the same steps on every PR:
 - `golangci-lint run ./...`
 - `govulncheck ./...`
 - `go test -race ./...`
+- `make web-test`
 - `go mod tidy` must leave `go.mod`/`go.sum` unchanged.
 
 A PR cannot be merged until all checks are green.

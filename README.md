@@ -16,6 +16,9 @@ A multiplayer Argentine rummy card game playable over TCP in your terminal.
 One player hosts; everyone else joins. No servers to configure, no accounts —
 just build and play.
 
+It also runs in the browser, with an 80s arcade look: see
+[Play in the browser](#play-in-the-browser).
+
 ```
 ▄▀ L O B A ▀▄  ◈  Argentine Rummy
 ```
@@ -194,6 +197,41 @@ For players on different networks, the host can either:
 
 ---
 
+## Play in the browser
+
+**<https://zwenger.github.io/TUI-LOBA/>** — nothing to install, on a computer or a phone.
+
+1. Pick a character, write your name and press **Crear sala**.
+2. Share the five-character code, or the invitation link.
+3. Your friends open the page, enter the code and press **Unirse**. From 2 to 6 can play.
+
+It is the same Go engine, compiled to WebAssembly. There is no game server: the
+browser of whoever creates the room runs it, and the others connect to it directly
+over WebRTC. [Trystero](https://github.com/dmotz/trystero) introduces them through
+public Nostr relays; the game itself does not go through the relays.
+
+Good to know:
+
+- The room lives in its creator's tab. Closing it ends the game for everyone.
+- A guest who reloads can come back with the same code and pick their seat.
+- Some networks (offices, a few mobile carriers) block direct connections. If you
+  can't get in, try another network.
+- The creator's browser holds every hand, so someone with the technical know-how could
+  peek. Play with people you trust.
+- Web rooms and terminal games (`loba host`) are separate: a browser can't join a
+  terminal game, nor the other way around.
+
+To run it locally, with Go and Node 22 or newer:
+
+```sh
+make web-serve   # build it and open http://localhost:8080
+make web-test    # build it and run its tests
+```
+
+Add `?net=local` to the address to play between tabs of one browser, without any network.
+
+---
+
 ## Public rooms (bore.pub tunnel)
 
 Play with anyone on the internet — no port forwarding, no router config,
@@ -313,4 +351,7 @@ make darwin-arm64
 make darwin-amd64
 make linux-amd64
 make windows-amd64
+make web         # build the web version into web/
+make web-serve   # build it and serve it at http://localhost:8080
+make web-test    # build it and run its tests
 ```
