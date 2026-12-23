@@ -24,6 +24,8 @@ type Server struct {
 	game     *game.Game
 	clients  map[string]*client  // keyed by player ID
 	pending  map[string]*pending // keyed by pendingID; clients picking a seat
+	spectators    map[string]*client // keyed by spectator ID; they watch without a seat
+	lastSpectator int                // number of the last spectator ID handed out
 	hostID   string
 	lobby    []lobbyEntry // ordered player join list
 	lastSeat int          // number of the last player ID handed out; IDs are never reused
@@ -64,6 +66,7 @@ func New(port, hostName string) *Server {
 	return &Server{
 		clients:  make(map[string]*client),
 		pending:  make(map[string]*pending),
+		spectators: make(map[string]*client),
 		avatars:  make(map[string]string),
 		port:     port,
 		hostName: hostName,
@@ -161,6 +164,11 @@ func (s *Server) handleConn(conn net.Conn) {
 	var cmd protocol.Command
 	if err := protocol.ReadJSON(r, &cmd); err != nil || cmd.Type != protocol.CmdJoin {
 		_ = protocol.SendError(conn, "el primer mensaje debe ser un comando de unión")
+		return
+	}
+
+	if cmd.Spectate {
+		s.handleSpectator(conn, r)
 		return
 	}
 
@@ -760,7 +768,8 @@ func (s *Server) broadcastLobby() {
 }
 
 func (s *Server) broadcastLobbyLocked() {
-	var names, avatars []string
+	names := []string{} // never null: a spectator may be waiting alone
+	var avatars []string
 	for _, e := range s.lobby {
 		if e.connected {
 			names = append(names, e.name)
@@ -781,6 +790,9 @@ func (s *Server) broadcastLobbyLocked() {
 			_ = s.enqueueEnvelope(cl, "lobby", ls)
 		}
 	}
+	for _, cl := range s.spectators {
+		_ = s.enqueueEnvelope(cl, "lobby", ls)
+	}
 }
 
 // broadcastStateLocked sends personalized state snapshots to all connected clients.
@@ -794,12 +806,21 @@ func (s *Server) broadcastStateLocked() {
 		if !cl.connected {
 			continue
 		}
-		snap := buildSnapshot(s.game, id)
-		for i := range snap.Players {
-			snap.Players[i].Avatar = s.avatars[snap.Players[i].ID]
-		}
-		_ = s.enqueueEnvelope(cl, protocol.EvtState, snap)
+		s.sendStateLocked(cl, id)
 	}
+	for _, cl := range s.spectators {
+		s.sendStateLocked(cl, "")
+	}
+}
+
+// sendStateLocked sends the game as seen by selfID, or only what is public when
+// selfID is empty. Caller must hold mu.
+func (s *Server) sendStateLocked(cl *client, selfID string) {
+	snap := buildSnapshot(s.game, selfID)
+	for i := range snap.Players {
+		snap.Players[i].Avatar = s.avatars[snap.Players[i].ID]
+	}
+	_ = s.enqueueEnvelope(cl, protocol.EvtState, snap)
 }
 
 // maxChatTextLen caps a single chat message (in bytes) to keep envelopes sane.
@@ -828,10 +849,16 @@ func (s *Server) broadcastChatLocked(senderID, text string) {
 	for _, cl := range s.clients {
 		_ = s.enqueueEnvelope(cl, protocol.EvtMessage, map[string]string{"text": msg})
 	}
+	for _, cl := range s.spectators {
+		_ = s.enqueueEnvelope(cl, protocol.EvtMessage, map[string]string{"text": msg})
+	}
 }
 
 func (s *Server) sendErrorTo(playerID, msg string) {
 	cl, ok := s.clients[playerID]
+	if !ok {
+		cl, ok = s.spectators[playerID]
+	}
 	if !ok {
 		return
 	}
