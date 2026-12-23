@@ -99,3 +99,22 @@ test('layout: nothing overlaps or leaves the screen, on any device', () => {
           assert.ok(!a.some(p => b.some(q => overlap(p, q))), `${kindA} overlap ${kindB}: ${where}`)))
       }
 })
+
+test('layout: a crowded table keeps every meld readable', () => {
+  const screens = {desktop: [1440, 900, 50], laptop: [1280, 720, 50], phone: [390, 844, 30], tablet: [820, 1180, 50], sideways: [844, 390, 28]}
+  for (const [name, [cw, ch, least]] of Object.entries(screens))
+    for (const [players, melds] of [[3, 9], [4, 12], [6, 18]]) {
+      const v = viewport(cw, ch)
+      const l = layout({...v, top: 40 / v.scale, bottom: 58 / v.scale}, {players, hand: 9, melds: Array(melds).fill(4)})
+      const px = l.melds[0].card * v.scale
+      assert.ok(px >= least, `${name}, ${players} players, ${melds} melds: cards ${Math.round(px)}px wide, at least ${least} wanted`)
+      assert.ok(l.melds.every(m => m.h >= m.card * 0.8), `the rank and suit must show: ${name}`)
+    }
+})
+
+test('layout: the characters keep their size while the table has room', () => {
+  const v = viewport(1280, 720)
+  const at = melds => layout({...v, top: 40, bottom: 58}, {players: 4, hand: 9, melds: Array(melds).fill(4)}).stands[0].figure.h
+  assert.equal(at(3), at(0))
+  assert.ok(at(18) < at(0))
+})

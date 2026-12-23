@@ -13,6 +13,7 @@ import {Stage, sprite} from './stage.js'
 const FONT = `"${FONT_NAME}", ui-monospace, Menlo, Consolas, monospace`
 const DRAG_THRESHOLD = 9
 const LIFT = 22
+const FEW = 3 // cards left from which a rival is about to go out
 
 const center = box => ({x: box.x + box.w / 2, y: box.y + (box.h ?? 0) / 2})
 
@@ -256,10 +257,12 @@ export class TableView {
       const look = this.stage.actors.get(player.id)?.look
       if (look) sprite(ctx, fighterFace(look), faceX, box.y + 4, face, face)
 
-      const x = box.x + face + 12
-      const w = box.w - face - 20
-      text(ctx, player.is_self ? `${player.name.toUpperCase()} (VOS)` : player.name.toUpperCase(), x, box.y + 16, 14, active ? C.yellow : C.white, 'left', w - 42)
-      text(ctx, `${player.total_score}`, x + w, box.y + 16, 14, C.rose, 'right')
+      const left = player.card_count
+      const few = left <= FEW && !over
+      const badge = {w: (box.h - 10) / 1.417, h: box.h - 10}
+      const x = box.x + face + 11
+      const w = box.x + box.w - 14 - badge.w - x
+      text(ctx, player.is_self ? `${player.name.toUpperCase()} (VOS)` : player.name.toUpperCase(), x, box.y + 17, 14, active ? C.yellow : C.white, 'left', w)
 
       // Health: the lost part lingers for a moment, then drains.
       const health = healthOf(player.total_score)
@@ -269,19 +272,25 @@ export class TableView {
       const fill = (share, paint) => {
         ctx.fillStyle = paint
         const width = (w - 4) * share
-        ctx.fillRect(x + 2, box.y + 22, width, 10)
+        ctx.fillRect(x + 2, box.y + 24, width, 9)
       }
       ctx.fillStyle = C.white
-      ctx.fillRect(x, box.y + 20, w, 14)
+      ctx.fillRect(x, box.y + 22, w, 13)
       fill(1, '#5c0f2e')
       fill(Math.max(next, health), '#ffffff')
       const danger = health < 0.3 && (this.still || Math.floor(time * 6) % 2)
       fill(Math.min(next, health), danger ? C.pink : health < 0.3 ? C.orange : C.yellow)
 
-      const pip = Math.min(11, (w - 42) / Math.max(1, player.card_count))
-      for (let n = 0; n < player.card_count; n++) card(ctx, cardBack(), x + n * pip, box.y + 37, 9, false)
-      const label = player.connected ? `×${player.card_count}` : 'SIN SEÑAL'
-      text(ctx, label, x + w, box.y + 48, 12, player.connected ? C.cyan : C.orange, 'right')
+      const [note, tone] = !player.connected ? ['SIN SEÑAL', C.orange] : few && left ? [left === 1 ? '¡ÚLTIMA!' : `¡QUEDAN ${left}!`, C.orange] : [`${player.total_score} PTS`, C.rose]
+      text(ctx, note, x, box.y + box.h - 8, 13, tone, 'left', w)
+
+      // Cards left: what everyone watches, so it is the largest thing on the bar.
+      const bx = box.x + box.w - badge.w - 6, by = box.y + 5
+      card(ctx, cardBack(), bx, by, badge.w, false)
+      const alarm = few && (this.still || Math.floor(time * 4) % 2)
+      ctx.fillStyle = alarm ? 'rgba(255, 30, 100, .88)' : 'rgba(12, 4, 30, .66)'
+      ctx.fillRect(bx, by, badge.w, badge.h)
+      outlined(ctx, `${left}`, bx + badge.w / 2, by + badge.h / 2, badge.h * 0.68, few ? C.yellow : C.white, badge.w - 2)
       ctx.globalAlpha = 1
     })
   }
@@ -318,7 +327,7 @@ export class TableView {
       text(ctx, `${m + 1} ${meld.owner_name.toUpperCase()}`, p.x, p.y - 6, Math.max(11, Math.min(14, p.card * 0.18)), mine ? C.yellow : C.rose, 'left', p.w)
       meld.cards.forEach((_, i, cards) => {
         const s = this.sprites.get(meldId(m, cards, i))
-        if (s && s.delay <= 0) card(ctx, cardImage(s.card), s.x, s.y, s.w)
+        if (s && s.delay <= 0) card(ctx, cardImage(s.card), s.x, s.y, s.w, true, this.places.show)
       })
       if (target) glow(ctx, p, C.cyan, this.still ? 1 : 0.55 + Math.sin(time * 5) * 0.35)
     })
@@ -488,13 +497,33 @@ function meldId(meld, cards, i) {
   return `m${meld}:${key}:${copy}`
 }
 
-function card(ctx, image, x, y, w, shadow = true) {
-  const h = (w * 68) / 48
+/** `show` is how much of the card is seen, from the top. */
+function card(ctx, image, x, y, w, shadow = true, show = 1) {
+  const h = ((w * 68) / 48) * show
   if (shadow) {
     ctx.fillStyle = 'rgba(6, 0, 24, .45)'
     ctx.fillRect(x + 3, y + 5, w, h - 2)
   }
-  ctx.drawImage(image, x, y, w, h)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, 0, 0, image.width, image.height * show, x, y, w, h)
+  if (show < 1) {
+    ctx.fillStyle = '#12062b'
+    ctx.fillRect(x, y + h - 1.5, w, 1.5)
+  }
+}
+
+/** Large text centered on a point, with a dark outline. */
+function outlined(ctx, content, x, y, size, color, maxWidth) {
+  ctx.font = `${size}px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = size * 0.2
+  ctx.strokeStyle = '#12062b'
+  ctx.strokeText(content, x, y, maxWidth)
+  ctx.fillStyle = color
+  ctx.fillText(content, x, y, maxWidth)
+  ctx.textBaseline = 'alphabetic'
 }
 
 function glow(ctx, {x, y, w, h}, color, strength) {
