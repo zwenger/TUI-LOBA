@@ -13,10 +13,10 @@ const FIND_HOST_MS = 30_000
 const SETTLE_MS = 10_000
 
 /**
- * Creates a room and plays in it.
+ * Creates a room and plays in it, or only watches it when spectate is set.
  * on: {event(type, payload), closed()}
  */
-export function hostRoom({code, name, avatar, connect, createRoom, on}) {
+export function hostRoom({code, name, avatar, spectate, connect, createRoom, on}) {
   let transport
   let closed = false
 
@@ -33,10 +33,10 @@ export function hostRoom({code, name, avatar, connect, createRoom, on}) {
     }
   })
 
-  // The first player to join owns the room, so take the seat before letting
+  // The first to join owns the room, so take the seat before letting
   // anyone else in.
   room.open(ME)
-  room.receive(ME, JSON.stringify({type: 'join', name, avatar}))
+  room.receive(ME, JSON.stringify({type: 'join', name, avatar, spectate}))
 
   transport = connect(code, {
     peerJoined: peer => transport.send(peer, {k: 'host'}),
@@ -60,14 +60,14 @@ export function hostRoom({code, name, avatar, connect, createRoom, on}) {
 }
 
 /**
- * Joins someone else's room.
+ * Joins someone else's room, to play or, when spectate is set, to watch.
  * on: {event(type, payload), closed(), found(), lost(), missing(reason)}
  *
  * Anyone who knows the code could claim to run the room. If two peers do so while
  * we are arriving, there is no telling which one is lying, so we join neither.
  * Once settled, later claims are ignored: they cannot throw us out.
  */
-export function joinRoom({code, name, avatar, connect, on, findHostMs = FIND_HOST_MS, settleMs = SETTLE_MS}) {
+export function joinRoom({code, name, avatar, spectate, connect, on, findHostMs = FIND_HOST_MS, settleMs = SETTLE_MS}) {
   let host = null // set once: nobody else can take over the room later
   let online = false
   let settling // timer
@@ -98,7 +98,7 @@ export function joinRoom({code, name, avatar, connect, on, findHostMs = FIND_HOS
         online = true
         on.found()
         transport.send(host, {k: 'open'})
-        send({type: 'join', name, avatar})
+        send({type: 'join', name, avatar, spectate})
       } else if (peer !== host) {
         return
       } else if (message?.k === 'line') {

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Hand, meldTypeOf} from '../src/table/hand.js'
 import {changesBetween} from '../src/table/changes.js'
-import {layout, viewport} from '../src/table/layout.js'
+import {layout, viewport, watchLayout} from '../src/table/layout.js'
 
 const card = (rank, suit) => ({rank, suit, joker_index: 0})
 const joker = {rank: 0, suit: 4, joker_index: 1}
@@ -118,4 +118,38 @@ test('layout: the characters keep their size while the table has room', () => {
   const at = melds => layout({...v, top: 40, bottom: 58}, {players: 4, hand: 9, melds: Array(melds).fill(4)}).stands[0].figure.h
   assert.equal(at(3), at(0))
   assert.ok(at(18) < at(0))
+})
+
+test('layout from outside: nothing overlaps and every meld is on its owner\'s mat', () => {
+  const screens = {tv: [1920, 1080], desktop: [1440, 900], laptop: [1280, 720], wide: [2560, 1080], phone: [390, 844], sideways: [844, 390], tablet: [820, 1180]}
+  const overlap = (a, b) => a.x < b.x + b.w - 0.02 && b.x < a.x + a.w - 0.02 && a.y < b.y + b.h - 0.02 && b.y < a.y + a.h - 0.02
+  const inside = (a, b) => a.x >= b.x - 0.02 && a.y >= b.y - 0.02 && a.x + a.w <= b.x + b.w + 0.02 && a.y + a.h <= b.y + b.h + 0.02
+  for (const [name, [cw, ch]] of Object.entries(screens))
+    for (const players of [2, 3, 4, 5, 6])
+      for (const sizes of [[], [3], [3, 3, 4], Array(9).fill(5), [13, 8, 8, 3, 3, 3, 3, 3, 3, 3], Array(18).fill(4)]) {
+        const v = viewport(cw, ch), top = 40 / v.scale
+        const melds = sizes.map((size, i) => ({size, owner: (i * i) % players}))
+        const l = watchLayout({...v, top, bottom: 0}, {players, melds})
+        const where = `${name}, ${players} players, ${sizes.length} melds`
+        const screen = {x: 0, y: top, w: v.w, h: v.h - top}
+        const bars = l.stands.map(s => s.bar), piles = [l.stock, l.discard]
+        const figures = l.stands.map(({figure: f}) => ({x: f.x + f.w * 0.28, y: f.y + f.h * 0.1, w: f.w * 0.44, h: f.h * 0.84}))
+        const boxes = [...bars, ...piles, ...figures, ...l.mats]
+        assert.equal(bars.length, players)
+        assert.equal(l.melds.length, sizes.length)
+        assert.ok(boxes.every(b => inside(b, screen)), `something leaves the screen: ${where}`)
+        for (const list of [[...bars, ...piles, ...l.mats], [...figures, ...piles, ...l.mats], l.melds])
+          list.forEach((a, i) => assert.ok(!list.slice(i + 1).some(b => overlap(a, b)), `overlap: ${where}`))
+        l.melds.forEach((m, i) => assert.ok(inside(m, l.mats.find(mat => mat.owner === melds[i].owner)), `a meld off its mat: ${where}`))
+      }
+})
+
+test('layout from outside: melds are larger than on the players\' screens', () => {
+  for (const [cw, ch] of [[1920, 1080], [1366, 768]])
+    for (const [players, n] of [[2, 3], [3, 5], [4, 8], [6, 10], [6, 16]]) {
+      const v = viewport(cw, ch), view = {...v, top: 40 / v.scale}
+      const own = layout({...view, bottom: 58 / v.scale}, {players, hand: 9, melds: Array(n).fill(4)}).melds[0]
+      const watch = watchLayout({...view, bottom: 0}, {players, melds: Array.from({length: n}, (_, i) => ({size: 4, owner: i % players}))}).melds[0]
+      assert.ok(watch.card >= own.card * 1.2, `${players} players, ${n} melds: ${watch.card} against ${own.card}`)
+    }
 })

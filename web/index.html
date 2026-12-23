@@ -21,12 +21,18 @@
   <canvas id="logo" class="logo" aria-hidden="true"></canvas>
   <p class="tagline">De 2 a 6 jugadores</p>
   <form id="enter" class="panel" autocomplete="off">
-    <fieldset class="fighters">
+    <fieldset id="role" class="role">
+      <legend class="unseen">¿Jugás o mirás?</legend>
+      <label><input type="radio" name="role" value="play" checked><span>Jugar</span></label>
+      <label><input type="radio" name="role" value="watch"><span>Espectador</span></label>
+    </fieldset>
+    <p id="watch-text" class="watch-text" hidden>Para la compu o la tele: muestra la mesa en grande y nunca las cartas de cada mano. No ocupa lugar. Si creás la sala desde acá, los demás entran a jugar con sus teléfonos.</p>
+    <fieldset id="fighters" class="fighters">
       <legend>Elegí tu personaje</legend>
       <div id="roster" class="roster"></div>
       <p id="fighter-name" class="fighter-name"></p>
     </fieldset>
-    <label class="field">Tu nombre
+    <label id="name-field" class="field">Tu nombre
       <input id="name" name="name" maxlength="12" required spellcheck="false" autocapitalize="characters">
     </label>
     <div class="choices">
@@ -115,6 +121,7 @@
   <h2 id="result-title"></h2>
   <p id="result-quote" class="quote"></p>
   <ol id="result-list" class="result-list"></ol>
+  <p id="result-wait" class="quiet" hidden>La próxima ronda empieza cuando alguien toque «Siguiente ronda» en su teléfono.</p>
   <button id="next" type="button" class="button hot">Siguiente ronda</button>
 </dialog>
 
@@ -147,6 +154,7 @@
     <p><b>Comodín:</b> no se descarta, salvo que no entre en la mesa y te quede con una sola carta más, recién robada del mazo.</p>
     <p><b>De mano:</b> si bajás todo en un solo turno, restás 10 puntos.</p>
     <p><b>Puntos en contra:</b> comodín 25, as 15, 10, J, Q y K valen 10, y el resto su número.</p>
+    <p><b>Espectador.</b> Entrá así desde una compu o una tele para mostrar la mesa mientras todos juegan con sus teléfonos.</p>
     <p><b>Controles.</b> Tocá cartas para elegirlas. Arrastralas para ordenar la mano, descartar o agregar. Con teclado: <kbd>R</kbd> roba, <kbd>P</kbd> toma del pozo, <kbd>←</kbd> <kbd>→</kbd> y <kbd>Espacio</kbd> eligen, <kbd>B</kbd> baja, <kbd>D</kbd> descarta, <kbd>1</kbd> a <kbd>9</kbd> agrega a un juego y <kbd>O</kbd> ordena.</p>
   </div>
   <form method="dialog"><button class="button">Cerrar</button></form>

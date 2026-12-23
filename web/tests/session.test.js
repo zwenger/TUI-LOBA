@@ -146,3 +146,31 @@ test('malformed messages do not break the room', async t => {
   host.session.send({type: 'chat', text: 'sigo'})
   assert.equal((await beto.until('message')).text, '[ana] sigo')
 })
+
+test('a computer opens the room to watch, starts the game and never sees a hand', async t => {
+  const code = newCode()
+  const tv = new Player('tv'), ana = new Player('ana'), beto = new Player('beto')
+  t.after(() => [tv, ana, beto].forEach(p => p.session?.leave()))
+  await tv.host(code, {name: undefined, spectate: true})
+  for (const p of [ana, beto]) {
+    p.join(code, {settleMs: 0})
+    await p.until('lobby')
+  }
+  await tv.until('lobby', players('ana', 'beto'))
+  tv.session.send({type: 'start'})
+  assert.equal((await ana.until('state')).hand.length, 9)
+  const seen = await tv.until('state')
+  assert.ok(!seen.hand?.length)
+  assert.deepEqual(seen.players.map(p => [p.name, p.card_count, p.is_self]), [['ana', 9, false], ['beto', 9, false]])
+})
+
+test('a spectator can join late and come back after losing the connection', async t => {
+  const {code, host} = await table(t, 'ana', 'beto')
+  host.session.send({type: 'start'})
+  await host.until('state')
+  for (const visit of [1, 2]) {
+    const tv = new Player(`tv ${visit}`).join(code, {name: undefined, spectate: true, settleMs: 0})
+    assert.equal((await tv.until('state')).players.length, 2)
+    await tv.session.leave()
+  }
+})

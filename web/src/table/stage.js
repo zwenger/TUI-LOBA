@@ -18,6 +18,9 @@ const TONES = {
 // One backdrop per player in the introduction.
 const PANELS = [['#b3145f', '#d92477'], ['#1b2fa8', '#2a47d1'], ['#00716e', '#00948a'], ['#a34a06', '#cf650f'], ['#5a1fb0', '#7431d6'], ['#8f1030', '#b81d44']]
 
+/** The two colors that identify a player on stage. */
+export const colorsOf = i => PANELS[i % PANELS.length]
+
 /** Players as they appear on stage: me first, then the others in turn order. */
 function stageOrder(players) {
   const me = Math.max(0, players.findIndex(p => p.is_self))
@@ -234,7 +237,7 @@ export class Stage {
       ctx.lineTo(first ? x : x - lean + 4, y + ch - 4)
       ctx.closePath()
       ctx.clip()
-      const [base, stripe] = PANELS[i % PANELS.length]
+      const [base, stripe] = colorsOf(i)
       ctx.fillStyle = base
       ctx.fillRect(x - lean, y, cw + lean * 2, ch)
       ctx.fillStyle = stripe
