@@ -115,7 +115,7 @@ export class Announcer {
       const me = after.players.find(p => p.is_self)
       cue(2.8, 'win', {player: after.winner_id})
       cue(2.8, 'announce', {text: `GANA ${nameOf(after.winner_id)}`, tone: 'gold'})
-      cue(2.8, 'sound', {name: me?.id === after.winner_id ? 'win' : 'lose'})
+      cue(2.8, 'sound', {name: !me || me.id === after.winner_id ? 'win' : 'lose'}) // whoever watches celebrates too
     }
   }
 }

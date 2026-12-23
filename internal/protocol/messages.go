@@ -32,6 +32,8 @@ type Command struct {
 	Name    string `json:"name,omitempty"`
 	Version string `json:"version,omitempty"` // client version, sent with CmdJoin
 	Avatar  string `json:"avatar,omitempty"`  // optional character chosen by the player
+	// Spectate joins to watch: no seat, no name, and only public information.
+	Spectate bool `json:"spectate,omitempty"`
 
 	// claim_seat
 	SeatID string `json:"seat_id,omitempty"`

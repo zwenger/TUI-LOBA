@@ -32,19 +32,22 @@ const table = new TableView(stage, {
 })
 
 let session = null
-let room = null // {code, isHost}; known before the session exists, whose first events come early
+let room = null // {code, isHost, watching}; known before the session exists, whose first events come early
 let visit = 0 // grows with every room, so late events from an old one are ignored
 let state = null
 let announcer = new Announcer()
 let mySeat = null
 let lastError = ''
 let resultTimer = 0
+let awake = null // the lock that keeps the screen on while watching
 
 // ─── Screens ──────────────────────────────────────────────────────────────────
 
 function show(name) {
   for (const id of SCREENS) $(id).hidden = id !== name
   document.body.classList.toggle('playing', name === 'hud')
+  document.body.classList.toggle('watching', Boolean(room?.watching) && name !== 'home')
+  keepAwake()
   if (name !== 'hud') $('side').hidden = true
   // The sound button sits in the top bar during a fight, in a corner otherwise.
   if (name === 'hud') $('talk').after($('sound'))
@@ -56,6 +59,16 @@ function show(name) {
 function songForGame() {
   return state?.players.some(p => p.total_score >= DANGER) ? 'danger' : 'fight'
 }
+
+/** Nobody touches the computer that shows the table, so its screen must not sleep. */
+async function keepAwake() {
+  const wanted = document.body.classList.contains('watching') && !document.hidden
+  try {
+    if (wanted && (!awake || awake.released)) awake = await navigator.wakeLock?.request('screen')
+    else if (!wanted) await awake?.release()
+  } catch {} // not allowed (low battery, for instance): the game goes on
+}
+document.addEventListener('visibilitychange', keepAwake)
 
 function toast(message, kind = '') {
   const node = $('toast')
@@ -74,7 +87,9 @@ async function transport() {
   return (await (local ? import('./net/transport-local.js') : import('./net/transport-trystero.js'))).connect
 }
 
-function player() {
+/** Who is entering: a player with a name and a character, or a spectator. */
+function visitor() {
+  if (wantsToWatch()) return {spectate: true}
   const name = $('name').value.trim()
   if (!name) {
     $('notice').textContent = 'Poné tu nombre para entrar a la mesa.'
@@ -118,15 +133,15 @@ async function enter(destination, title, text, open) {
 }
 
 function createRoom() {
-  const me = player()
+  const me = visitor()
   if (!me) return
   const code = newCode()
-  enter({code, isHost: true}, 'Armando la mesa', 'Cargando el juego…', async (on, connect) =>
+  enter({code, isHost: true, watching: me.spectate}, 'Armando la mesa', 'Cargando el juego…', async (on, connect) =>
     hostRoom({...me, code, connect, createRoom: await loadEngine(), on}))
 }
 
 function enterRoom() {
-  const me = player()
+  const me = visitor()
   if (!me) return
   const code = parseCode($('code').value)
   if (!code) {
@@ -135,7 +150,7 @@ function enterRoom() {
     return
   }
   history.replaceState(null, '', linkFor(code, location.href)) // so a reload can come back
-  enter({code, isHost: false}, 'Buscando la sala', `Código ${code}`, (on, connect) => joinRoom({...me, code, connect, on}))
+  enter({code, isHost: false, watching: me.spectate}, 'Buscando la sala', `Código ${code}`, (on, connect) => joinRoom({...me, code, connect, on}))
 }
 
 async function leave() {
@@ -207,7 +222,7 @@ function showLobby({players, avatars = []}) {
   $('start').hidden = !isHost
   $('start').disabled = players.length < 2
   $('lobby-text').textContent = !isHost
-    ? 'La partida empieza cuando lo decida quien creó la sala.'
+    ? `${room.watching ? 'Estás mirando. ' : ''}La partida empieza cuando lo decida quien creó la sala.`
     : players.length < 2 ? 'Pasale el código a tus amigos: entran hasta 6.' : 'No cierres esta pestaña: la partida corre acá.'
 }
 
@@ -239,7 +254,7 @@ function showState(next) {
   const events = next.event_log_tail ?? next.events ?? []
   $('log').replaceChildren(...events.map(text => el('li', {textContent: text})))
   $('log').scrollTop = $('log').scrollHeight
-  announce([events.at(-1), table.myTurn ? table.statusText() : ''].filter(Boolean).join(' '))
+  announce([events.at(-1), table.myTurn || table.watching ? table.statusText() : ''].filter(Boolean).join(' '))
   document.title = table.myTurn ? '● ¡TU TURNO! · LOBA' : 'LOBA · Cartas arcade'
   if ($('scores').open) drawScores()
 
@@ -271,7 +286,9 @@ function showResult() {
         el('small', {textContent: `Total ${r.total_score}`, style: 'margin-left:auto;white-space:nowrap'})))
     return row
   }))
-  $('next').textContent = final ? 'Volver al inicio' : 'Siguiente ronda'
+  // Whoever watches does not decide when to go on: the dialog closes with the new round.
+  $('next').textContent = final ? 'Volver al inicio' : room.watching ? 'Ver la mesa' : 'Siguiente ronda'
+  $('result-wait').hidden = final || !room.watching
   if (!$('result').open) $('result').showModal()
 }
 
@@ -306,7 +323,7 @@ click('discard', () => table.discardChosen())
 click('next', () => {
   $('result').close()
   if (state?.phase === 'game_over') goHome()
-  else command({type: 'next_round'})
+  else if (!room.watching) command({type: 'next_round'})
 })
 $('result').addEventListener('cancel', event => event.preventDefault())
 async function copy(text, done) {
@@ -404,6 +421,16 @@ addEventListener('hashchange', () => {
 
 // ─── Home screen ──────────────────────────────────────────────────────────────
 
+const wantsToWatch = () => document.querySelector('#role input:checked').value === 'watch'
+
+function showRole() {
+  const watch = wantsToWatch()
+  for (const id of ['fighters', 'name-field']) $(id).hidden = watch
+  $('watch-text').hidden = !watch
+  $('name').disabled = watch // or the empty name would stop the form
+  $('notice').textContent = ''
+}
+
 const chosenFighter = () => document.querySelector('#roster input:checked')?.value ?? FIGHTER_IDS[0]
 
 function describeFighter() {
@@ -423,6 +450,11 @@ function buildHome() {
     describeFighter()
   })
   describeFighter()
+  $('role').addEventListener('change', () => {
+    sound.effect('select')
+    showRole()
+  })
+  showRole()
   $('name').value = remember('name')
   $('code').value = codeFromLink(location.href)
   const art = logo()

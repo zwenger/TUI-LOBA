@@ -205,6 +205,12 @@ For players on different networks, the host can either:
 2. Share the five-character code, or the invitation link.
 3. Your friends open the page, enter the code and press **Unirse**. From 2 to 6 can play.
 
+**Everyone in the same room?** Open the page on a computer or a TV, choose **Espectador**
+and create the room there (or join one with its code). That screen shows the table from
+outside: large melds grouped by owner, health, points and cards left, but never anyone's
+hand. It takes no seat, and everybody plays on their phones. Creating the room on the
+computer is the safer choice, because a phone that locks its screen would end the game.
+
 It is the same Go engine, compiled to WebAssembly. There is no game server: the
 browser of whoever creates the room runs it, and the others connect to it directly
 over WebRTC. [Trystero](https://github.com/dmotz/trystero) introduces them through

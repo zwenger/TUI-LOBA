@@ -88,3 +88,13 @@ test('going over the limit is a K.O. and the lowest total wins', () => {
   assert.ok(cues.some(c => c.type === 'ko' && c.player === 'ana'))
   assert.equal(cues.findLast(c => c.type === 'sound').name, 'lose')
 })
+
+test('whoever watches hears every play with its author and celebrates the winner', () => {
+  const outside = s => ({...s, players: s.players.map(p => ({...p, is_self: false}))})
+  const drew = outside(snap('meld', 'ana', [10, 9]))
+  assert.ok(texts(show(drew, outside(snap('meld', 'ana', [7, 9], {melds: [meld('pierna')]})))).includes('¡PIERNA DE ANA!'))
+  const reveal = [{player_id: 'ana', is_winner: true, round_score: 0, total_score: 0}, {player_id: 'beto', round_score: 40, total_score: 120}]
+  const end = show(drew, outside(snap('game_over', 'ana', [0, 4], {round_reveal: reveal, winner_id: 'ana'})))
+  assert.ok(end.some(c => c.type === 'sound' && c.name === 'win'))
+  assert.ok(!end.some(c => c.type === 'sound' && c.name === 'lose'))
+})

@@ -7,8 +7,8 @@ import {FONT_NAME} from '../art/font.js'
 import {fighterFace} from '../art/fighters.js'
 import {healthOf} from './announcer.js'
 import {Hand, cardKey, meldTypeOf} from './hand.js'
-import {contains, layout, viewport} from './layout.js'
-import {Stage, sprite} from './stage.js'
+import {contains, layout, viewport, watchLayout} from './layout.js'
+import {Stage, colorsOf, sprite} from './stage.js'
 
 const FONT = `"${FONT_NAME}", ui-monospace, Menlo, Consolas, monospace`
 const DRAG_THRESHOLD = 9
@@ -46,6 +46,7 @@ export class TableView {
     this.hover = null // the card under the mouse: {uid, x}
     this.serial = 0
     this.health = new Map() // what each bar shows, on its way to the real value
+    this.mats = new Map() // owner position → where their mat is drawn, when watching
     this.stage.reset()
   }
 
@@ -59,6 +60,10 @@ export class TableView {
 
   get me() {
     return this.state?.players.find(p => p.is_self)
+  }
+  /** Someone without a seat sees the table from outside. */
+  get watching() {
+    return Boolean(this.state) && !this.me
   }
   get myTurn() {
     return Boolean(this.me?.is_active) && ['draw', 'meld'].includes(this.state.phase)
@@ -155,14 +160,13 @@ export class TableView {
   measure() {
     this.view = viewport(this.css.w, this.css.h)
     const {scale} = this.view
-    return layout(
-      {...this.view, top: this.margins.top / scale, bottom: this.margins.bottom / scale},
-      {
-        players: this.state.players.length,
-        hand: this.hand.entries.length,
-        melds: (this.state.melds ?? []).map(m => m.cards.length)
-      }
-    )
+    const view = {...this.view, top: this.margins.top / scale, bottom: this.margins.bottom / scale}
+    const players = this.state.players.length, melds = this.state.melds ?? []
+    if (this.watching) {
+      const seat = id => this.stage.players.findIndex(p => p.id === id)
+      return watchLayout(view, {players, melds: melds.map(m => ({size: m.cards.length, owner: seat(m.owner_id)}))})
+    }
+    return layout(view, {players, hand: this.hand.entries.length, melds: melds.map(m => m.cards.length)})
   }
 
   /** Where a player's cards fly to and from. */
@@ -226,6 +230,12 @@ export class TableView {
       s.lift = (s.lift ?? 0) + ((held || over ? 1 : 0) - (s.lift ?? 0)) * pull
       s.tilt = (s.tilt ?? 0) + (Math.max(-0.3, Math.min(0.3, swing)) - (s.tilt ?? 0)) * pull
     }
+    this.mats = new Map((this.places.mats ?? []).map(({owner, x, y, w, h}) => {
+      const mat = this.mats.get(owner) ?? {x, y, w, h}
+      step(mat, x, y, w)
+      mat.h += (h - mat.h) * pull
+      return [owner, mat]
+    }))
     for (const g of this.ghosts) step(g, g.to.x, g.to.y, g.to.w)
     this.ghosts = this.ghosts.filter(g => g.delay > 0 || Math.hypot(g.x - g.to.x, g.y - g.to.y) > 6)
 
@@ -251,19 +261,24 @@ export class TableView {
 
   drawBars(ctx, dt, time) {
     const over = this.state.phase === 'round_end' || this.state.phase === 'game_over'
+    const {barScale: zoom = 1} = this.places
     this.stage.players.forEach((player, i) => {
-      const box = this.places.stands[i].bar
+      const place = this.places.stands[i].bar
+      ctx.save()
+      ctx.translate(place.x, place.y)
+      ctx.scale(zoom, zoom)
+      const box = {x: 0, y: 0, w: place.w / zoom, h: place.h / zoom}
       const active = player.is_active && !over
-      const color = active ? C.yellow : player.is_self ? C.cyan : player.connected ? '#8f5bff' : '#5a4a78'
+      const color = active ? C.yellow : this.watching && player.connected ? colorsOf(i)[1] : player.is_self ? C.cyan : player.connected ? '#8f5bff' : '#5a4a78'
       panel(ctx, box, color, active && !this.still ? 0.7 + Math.sin(time * 6) * 0.3 : 0.95)
       ctx.globalAlpha = player.connected ? 1 : 0.55
 
-      const face = box.h - 8
+      const face = this.watching ? 0 : box.h - 8 // from outside, the mats carry the faces
       const faceX = box.x + 4
       ctx.fillStyle = active ? '#7a1550' : '#2b1466'
       ctx.fillRect(faceX, box.y + 4, face, face)
       const look = this.stage.actors.get(player.id)?.look
-      if (look) sprite(ctx, fighterFace(look), faceX, box.y + 4, face, face)
+      if (look && face) sprite(ctx, fighterFace(look), faceX, box.y + 4, face, face)
 
       const left = player.card_count
       const few = left <= FEW && !over
@@ -301,7 +316,7 @@ export class TableView {
       ctx.fillStyle = alarm ? 'rgba(255, 30, 100, .88)' : 'rgba(12, 4, 30, .66)'
       ctx.fillRect(bx, by, badge.w, badge.h)
       outlined(ctx, `${left}`, bx + badge.w / 2, by + badge.h / 2, badge.h * 0.68, few ? C.yellow : C.white, badge.w - 2)
-      ctx.globalAlpha = 1
+      ctx.restore()
     })
   }
 
@@ -325,6 +340,7 @@ export class TableView {
   }
 
   drawMelds(ctx, time) {
+    if (this.watching) return this.drawMats(ctx)
     const {area} = this.places
     const melds = this.state.melds ?? []
     ctx.fillStyle = 'rgba(14, 4, 38, .76)'
@@ -341,6 +357,28 @@ export class TableView {
       })
       if (target) glow(ctx, p, C.cyan, this.still ? 1 : 0.55 + Math.sin(time * 5) * 0.35)
     })
+  }
+
+  /** From outside: each player's melds on a mat with their color, face and name. */
+  drawMats(ctx) {
+    const {area, show} = this.places
+    if (!this.mats.size) text(ctx, 'MESA LIMPIA', area.x + area.w / 2, area.y + area.h / 2, 30, '#c3aefc', 'center', area.w, true)
+    for (const [i, mat] of this.mats) {
+      const player = this.stage.players[i], [base, light] = colorsOf(i)
+      ctx.fillStyle = 'rgba(14, 4, 38, .86)'
+      ctx.fillRect(mat.x, mat.y, mat.w, mat.h)
+      ctx.fillStyle = base
+      ctx.fillRect(mat.x, mat.y, mat.w, 25)
+      ctx.strokeStyle = player.id === this.stage.active ? C.yellow : light
+      ctx.lineWidth = 3
+      ctx.strokeRect(mat.x, mat.y, mat.w, mat.h)
+      sprite(ctx, fighterFace(this.stage.actors.get(player.id).look), mat.x + 3, mat.y + 1, 23, 23)
+      text(ctx, player.name.toUpperCase(), mat.x + 33, mat.y + 19, 18, C.white, 'left', mat.w - 42)
+    }
+    this.state.melds?.forEach((meld, m) => meld.cards.forEach((_, i, cards) => {
+      const s = this.sprites.get(meldId(m, cards, i))
+      if (s && s.delay <= 0) card(ctx, cardImage(s.card), s.x, s.y, s.w, 1, show)
+    }))
   }
 
   drawHand(ctx, time) {
@@ -383,9 +421,9 @@ export class TableView {
   }
 
   drawStatus(ctx) {
-    const {x, y} = this.places.status
+    const {x, y, size = this.view.portrait ? 21 : 18} = this.places.status
     const message = this.statusText()
-    if (message) text(ctx, message, x, y, this.view.portrait ? 21 : 18, this.myTurn ? C.yellow : C.rose, 'center', this.view.w - 30, true)
+    if (message) text(ctx, message, x, y, size, this.myTurn ? C.yellow : C.rose, 'center', this.view.w - 30, true)
   }
 
   // ─── Plays ──────────────────────────────────────────────────────────────────
@@ -451,7 +489,7 @@ export class TableView {
   }
 
   pointerDown(event) {
-    if (!this.state || event.button || this.stage.skip()) return
+    if (!this.state || event.button || this.stage.skip() || this.watching) return
     const point = this.at(event)
     const target = this.hit(point)
     this.cursor = -1
@@ -465,7 +503,7 @@ export class TableView {
   }
 
   pointerMove(event) {
-    if (!this.state) return
+    if (!this.state || this.watching) return
     const point = this.at(event)
     if (!this.drag) {
       if (event.pointerType !== 'mouse') return

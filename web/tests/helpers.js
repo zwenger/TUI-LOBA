@@ -56,8 +56,8 @@ export class Player {
     })
   }
 
-  async host(code) {
-    this.session = hostRoom({code, name: this.name, connect, createRoom: await engine(), on: this.on})
+  async host(code, options = {}) {
+    this.session = hostRoom({...options, code, name: this.name, connect, createRoom: await engine(), on: this.on})
     await this.until('lobby')
     return this
   }
