@@ -9,7 +9,7 @@ Branch: `feat/web-retro` · Delivery strategy: `ask-on-risk` · Tests: `go test 
 - **S2** Deployable on GitHub: "que se pueda deployar en github asi como este https://github.com/Gentleman-Programming/mate-o-muerte" (static site, GitHub Pages).
 - **S3** "el mismo juego de loba pero con estetica y musica de los 80". Rules are those of `REGLAS.md`, enforced by the Go engine.
 - **S4** "que se puedan crear salas con codigo y unirse a las salas".
-- **S5** "Vamos a crear los assets 2d y webaudio, sin dependencias". Art and music are original and produced by code in this repo.
+- **S5** "Vamos a crear los assets 2d y webaudio, sin dependencias", clarified by L12: the 2D art comes from an image model, "para que no esten pintados con codigo", and ships as files of this repo. Music stays synthesized.
 - **S6** "evitar mas servicios": no service of our own. Rooms use WebRTC, introduced through public relays.
 - **S7** "acepto trystero como unica excepcion": Trystero is the only third-party runtime code, vendored in the repo.
 - **S8** "los assets , la musica y todo el estilo en general tiene que ser ochentero, asi como el juego del mate que te pase", with the look of an arcade fighting game: "tiene que tener un aire a street fighter, no hace falta que sea una pelea porque cuando haya varios players no va a tener sentido". Original characters, stage, interface and music; nothing copied from an existing game.
@@ -29,7 +29,8 @@ Assumptions (not stated by the user):
 - [x] **T8** Players choose a character: optional `avatar` in the protocol (S8) · inline · `e3543ac` · `TestAvatarsReachEveryone`
 - [x] **T5** Original music and effects with WebAudio (S3, S5, S8) · inline · `21b1228` · rendered offline: every song peaks between 0.78 and 0.87, no broken samples
 - [x] **T6** Screens and full game flow (S3, S4, S8, S9) · inline · `8c10db6` · three isolated browsers through public relays: join, chat, reload and reclaim a seat, leave, host gone
-- [ ] **T7** Pages workflow, CI and docs (S2) · inline · high-risk item 5
+- [ ] **T7** Pages workflow, CI and docs (S2) · inline · high-risk item 5 · written and tested locally under a subfolder; native review pending
+- [ ] **T9** Replace the code-drawn art with generated images (S5, S8) · waiting for the user to choose the generator
 
 ## Log
 
@@ -43,3 +44,5 @@ Assumptions (not stated by the user):
 - **L8** Mapping chosen for S8: points up to 101 are the health bar (over 101 is a K.O.), a pierna is a kick, an escalera is a rising punch, plays in one turn are a combo, and the stock count is the clock. Added S8 and T8; T4 to T6 widened.
 - **L9** (2026-12-23, verbatim): "acordate que la loba se juega de a mucha gente. todo lo que veo es un 1vs1. ademas tiene que tener un aire a street fighter, no hace falta que sea una pelea porque cuando haya varios players no va a tener sentido". Rewrote S8, added S9, replaced the two-fighter ring with a line-up of all players. Games with 4 and 6 players are the reference for checks.
 - **L10** (2026-12-23, verbatim): "tambien mira bien los assets del repo que te pase… ese pixel art esta mucho mas pulido que el tuyo". Its 108 images were generated with an image model through Codex CLI (`docs/arte.md` there); that tool is not available here, and S5 asks for art made by code. Answer: `web/src/art/sculpt.js` shades vector shapes per material, with folds, cast shadows and a neon rim; characters, cards, city and logo were redrawn on top of it. Nothing was copied.
+- **L11** Independent verification: S1 to S7 and S9 hold. One blocker, a guest posing as the host to newcomers: reproduced with a failing test and fixed (a newcomer who sees two hosts joins neither; settled guests ignore the second one). The native review refused the whole branch for size; only the publication slice will be reviewed.
+- **L12** (2026-12-23, verbatim): "che te limaste con eso de los assets propios... busquemos alguna forma de generarlos como en el repo que te pase o algo para que no esten pintados con codigo.. tengo varios tipos de llm aqui en orca con cursor tambien o no podes generar imagenes vos u otro modelo de antrhopic ?" Claude models cannot produce images (Anthropic's vision docs). Cursor's agent can, with Nano Banana Pro (Cursor 2.4 changelog).
